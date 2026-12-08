@@ -1,0 +1,94 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# DRAFT — do not submit. Scope scaffold only; nothing here is proved yet.
+version: "v0.4"
+
+project:
+  name: "Erdős 1103: gap to the next legal term (Finite Extension Lemma)"
+  description: >-
+    Source-based Lean formalization of the Finite Extension Lemma for Erdős
+    1103: every finite admissible set F with |F| = k has a legal next term
+    within exp(C√k) above max F. Summing the gaps gives a_j ≲ exp(C'√j),
+    beating van Doorn–Tao's exp(5j/log j). No formal-conjectures statement
+    exists for 1103; the statement is written from scratch.
+  authors:
+    - "Sven Hardy Benson"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Sven Hardy Benson"
+
+classification:
+  arxiv: ["math.NT"]
+  msc2020: ["11N25", "11N36", "11A05"]
+
+sources:
+  - title: "Erdős Problem #1103"
+    id: "https://www.erdosproblems.com/1103"
+    type: "web page"
+    location: "https://www.erdosproblems.com/1103"
+    relationship: "formalizes"
+    note: "A = {a_1 < a_2 < ...} with every n in A + A squarefree. How fast must A grow?"
+    author_endorsement: "not-contacted"
+  - title: "Squarefree values of polynomials and the abc-conjecture"
+    authors: ["Frank van Doorn", "Terence Tao"]
+    id: "arXiv:2403.17905"
+    type: "preprint"
+    location: "https://arxiv.org/abs/2403.17905"
+    relationship: "background"
+    note: "Admissibility / extendability notion; exp(5j/log j) bound to beat."
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    SCAFFOLD ONLY — do not submit. Challenge states the Finite Extension
+    Lemma (finite_extension_gap) and the CRT step (crt_step); Solution is
+    an empty skeleton. Challenge carries 2 sorry-marked TODO statements.
+    The missing piece is the uniform quadratic Brun sieve (Lemma 2),
+    which Mathlib lacks in the needed form for prime squares; the CRT
+    step (Lemma 1) is the first lemma to attack. Toolchain
+    leanprover/lean4:v4.35.0-rc2, mathlib v4.35.0-rc2.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Claude"]
+      framework: "AI-assisted Lean development"
+      tool_setup: "n/a"
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "not tracked"
+      prompting_notes: "n/a"
+  spend_usd: "not tracked"
+  notes: "Scaffold only; no proof work claimed."
+
+fidelity:
+  divergences: >-
+    Statement written from scratch (no upstream formal-conjectures
+    statement exists). The target theorem is the Finite Extension Lemma,
+    not the full Erdős 1103 growth problem.
+
+review:
+  status: "self-assessed"
+  reviewers: ["none"]
+  notes: "No external review asserted. Nothing is proved; no submission claimed."
+
+alignment:
+  namespace: "Erdos1103"
+  statements:
+    - source: "Erdős 1103; Finite Extension Lemma (this repo)"
+      lean: "Erdos1103.finite_extension_gap"
+      module: "Challenge"
+      status: "in-progress"
+      note: "Target theorem; sorry-marked TODO, needs the uniform quadratic Brun sieve."
+    - source: "Erdős 1103; CRT step, Lemma 1 (this repo)"
+      lean: "Erdos1103.crt_step"
+      module: "Challenge"
+      status: "in-progress"
+      note: "First lemma to attack; sorry-marked TODO."
+
+acknowledgements: >-
+  Erdős for the problem; van Doorn and Tao for the admissibility notion;
+  Mathlib; the Palomar starter template.
