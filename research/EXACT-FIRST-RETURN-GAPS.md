@@ -23,6 +23,8 @@ x,\quad x+T,\quad x+a,\quad x+T+a,\quad x-a\quad(a\in A),\quad 2x+T .
 \]
 All are linear and have slopes invertible modulo the odd prime square. Thus the combined test is automatically nonempty at these primes. In particular it passes everywhere if \(T\) is a positive multiple of \(W=4\prod_{3\le p\le z}p^2\): at \(p\le z\) a legal saturating class exists, and \(T\equiv0\bmod p^2\) makes the new conditions duplicate \(x,x+a,2x\).
 
+For example, with \(A=\{1,5,21\}\) the gap \(T=4\) is impossible at \(p=3\): the only saturating choices are \(x\equiv2,7\pmod9\). The first makes \(x+4+21\equiv0\pmod9\); the second makes \(2x+4\equiv0\pmod9\). The same seed realizes gap 80 in the exact examples below.
+
 ## Force exactness without spoiling either endpoint
 
 For each \(t\in4\mathbb Z\) with \(0<t<T\), select a distinct odd prime \(q_t>z\) not dividing any of the finitely many nonzero numerators obtained when substituting \(x=-t/2\) into the displayed linear forms and multiplying when needed by two. These numerators are, up to a nonzero factor two,

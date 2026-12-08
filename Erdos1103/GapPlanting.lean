@@ -14,7 +14,12 @@ theorem legal_intermediate_has_multiple_four {x y : Int}
     (hx : x % 2 = 1) (hy : y % 2 = 1) (hpair : (x+y) % 4 ≠ 0) :
     (y-x) % 4 = 0 := by omega
 
+theorem mod_nine_blocks_gap_four {x : Int}
+    (hsat : x % 9 = 2 ∨ x % 9 = 7) :
+    (x + 4 + 21) % 9 = 0 ∨ (2*x + 4) % 9 = 0 := by omega
+
 end Erdos1103
 
 #print axioms Erdos1103.planting_numerators
 #print axioms Erdos1103.legal_intermediate_has_multiple_four
+#print axioms Erdos1103.mod_nine_blocks_gap_four
