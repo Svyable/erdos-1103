@@ -13,6 +13,8 @@ module
 
 import Mathlib
 
+@[expose] public section
+
 namespace Erdos1103
 
 /-- A finite set has squarefree sums if every pairwise sum (including a + a)
