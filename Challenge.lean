@@ -11,8 +11,9 @@
 -/
 module
 
-import Mathlib.Data.Nat.Squarefree
-import Mathlib.Data.ZMod.Basic
+import Mathlib
+
+@[expose] public section
 
 namespace Erdos1103
 
