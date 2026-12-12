@@ -1,6 +1,16 @@
 # Erdős 1103 — scope: the gap to the next legal term
 
-**Status: SCOPED, not yet a repo. No GitHub repo, no PR. Scratch scaffold only.**
+**Status: active research repository; the original #1103 problem remains open.**
+
+**Research correction (December 12, 2026):** The absolute finite-extension
+gap proposed below, depending **only** on `k=|F|` and not on `max F`, is
+**false even for legal admissible singletons**. A CRT/Dirichlet construction
+forces arbitrarily long gaps after singleton prime seeds. See
+[SingletonSquareTrap.md](research/SingletonSquareTrap.md) and its
+Lean-certified fixed-residue infinite-family theorems. The separate
+endpoint-dependent estimates in `research/SHORT-EXTENSION-WINDOWS.md` are
+not refuted by this obstruction. The obsolete target is retained below
+as historical context, not as an open conjecture to prove.
 
 ## The problem (verbatim, erdosproblems.com/1103)
 
@@ -53,7 +63,7 @@ won't win. The attack is the **gap**: how soon the next legal term appears.
 
 ## The gap target (the thing to prove)
 
-**Finite Extension Lemma (target theorem).** There is an absolute constant
+**Finite Extension Lemma (obsolete, FALSE as stated).** There is an absolute constant
 $C > 0$ such that for every finite admissible $F \subset \mathbb{N}$ with
 $|F| = k$ and $m = \max F$, there is a legal next term $t$ with
 

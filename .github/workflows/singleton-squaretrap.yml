@@ -1,0 +1,51 @@
+name: Erdős 1103 singleton square-trap kernel audit
+on:
+  pull_request:
+    paths:
+      - 'research/SingletonSquareTrap.lean'
+      - 'research/SingletonSquareTrap.md'
+      - 'research/check_singleton_squaretrap.py'
+      - 'README.md'
+      - '.github/workflows/singleton-squaretrap.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-head:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Certify exact research theorem and adversarial boundaries
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          lake exe cache get Mathlib.Data.Nat.Squarefree Mathlib.Data.ZMod.Basic Mathlib.Tactic.NormNum.Prime Mathlib.NumberTheory.LSeries.PrimesInAP
+          lake env lean -DwarningAsError=true research/SingletonSquareTrap.lean | tee squaretrap-audit.log
+          python3 research/check_singleton_squaretrap.py
+          python3 -O research/check_singleton_squaretrap.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          src=Path('research/SingletonSquareTrap.lean').read_text()
+          out=Path('squaretrap-audit.log').read_text()
+          names=re.findall(r'(?m)^#print axioms ([A-Za-z0-9_]+)$',src)
+          assert len(names) >= 18,(len(names),names)
+          assert 'sorryAx' not in out and 'error:' not in out
+          for name in names:
+              pat=r"'Erdos1103.SingletonSquareTrap\."+re.escape(name)+r"' depends on axioms: \[([^]]*)\]"
+              m=re.search(pat,out)
+              assert m, name
+              a={x.strip() for x in m[1].split(',')}
+              assert a <= {'propext','Classical.choice','Quot.sound'},(name,a)
+          print('PASS exact-head Lean kernel and standard-axiom audit:',len(names))
+          PY
