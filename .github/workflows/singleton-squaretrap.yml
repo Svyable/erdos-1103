@@ -39,7 +39,7 @@ jobs:
           src=Path('research/SingletonSquareTrap.lean').read_text()
           out=Path('squaretrap-audit.log').read_text()
           names=re.findall(r'(?m)^#print axioms ([A-Za-z0-9_]+)$',src)
-          assert len(names) >= 18,(len(names),names)
+          assert len(names) == 24,(len(names),names)
           assert 'sorryAx' not in out and 'error:' not in out
           for name in names:
               pat=r"'Erdos1103.SingletonSquareTrap\."+re.escape(name)+r"' depends on axioms: \[([^]]*)\]"

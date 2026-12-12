@@ -1,10 +1,12 @@
 # Erdős #1103 — the uniform singleton-extension-gap obstruction
 
-**Status:** exact finite and fixed-residue Lean theorems; complete all-length
-CRT construction written on paper; not a solution or disproof of Erdős
-#1103. The *overstrong local lemma* formerly proposed in this repository
-is false. Do not promote the written ∀K CRT construction to Lean-certified
-until its existence hypothesis is proved inside the kernel.
+**Status: COMPLETE LEAN REFUTATION of the overstrong uniform local lemma**,
+not a solution or disproof of the original Erdős #1103. The indefinite
+CRT family, prime-in-arithmetic-progression argument, admissibility,
+and full extension-gap obstruction are all now formally proved in Lean
+with standard axioms only. The *local lemma* proposed in the original
+README and Challenge scaffold is false; the endpoint-dependent
+research direction remains open.
 
 ## 1. Exact source, and the incorrect target
 
@@ -63,7 +65,7 @@ above any proposed absolute e^C bound disproves the uniform
 CRT/Dirichlet obstruction to an overstrong formulation, **not** a
 claim of a new number-theory discovery or an Erdős #1103 resolution.
 
-### What is fully proved in Lean
+### What is fully proved in Lean (including the all-K construction)
 
 `trap_forbids_all_next` proves the entire interval obstruction for every
 K and every actual m satisfying `EvenShiftSquareTrap m K`.
@@ -78,9 +80,27 @@ singletons with the full gap; no unproved analytic sieve is assumed.
     (for every K there is a coprime residue trap)
        -> (for every fixed H, NOT UniformSingletonGap H).
 
-The premise `for every K ...` is explicitly still **written only**; the
-Mathlib CRT API can discharge it with a pairwise-coprime list of prime
-squares, but this construction is not claimed as formalized here.
+The premise `for every K ...` is now **Lean-proved**, not written-only.
+`prime_square_sub_coprime` proves that the new class `p²-(K+1)` is
+coprime to `p²` for prime `p>K+1`. `extend_residue_square_trap` picks
+`p>max(Q,K+1)`, uses Mathlib's `Nat.chineseRemainder` to preserve every
+previous square obstruction, adds the new `(K+1)`-st obstruction, and
+certifies coprimality of the resulting residue to the entire enlarged
+modulus `Q*p²`. `all_residue_square_traps` closes this by induction
+from `(r,Q)=(0,1)`. It is a genuine unbounded finite CRT *construction*,
+not an assumption on an arbitrary assignment of local residues.
+
+`no_uniform_singleton_gap` is the unconditional Lean theorem
+
+    ∀ H : ℕ, ¬UniformSingletonGap H.
+
+Even more explicitly, `arbitrarily_large_prime_gaps` proves:
+
+    ∀ H B : ℕ, ∃ m>B, m prime, {m} legal and admissible,
+       ∀ t, m<t≤m+H → ¬LegalExtension {m} t.
+
+The proof is all kernel checked, including Dirichlet's theorem as a
+Mathlib donor. No new analytic sieve estimate or custom axiom is used.
 
 ### Fully unconditional infinite prime families *in Lean*
 
@@ -119,7 +139,9 @@ gaps, not a bound valid for every legal singleton at every height.
 The mathematical bottleneck now has a falsifiable shape: quantify how
 large the CRT modulus/least representative must become to force a gap
 of length H, and couple that endpoint height to the proposed sieve
-window. Without that **height cost**, an absolute uniform gap cannot hold.
+window. The CRT obstruction **does not refute** a bound that depends
+on max(F), nor does it refute growth bounds along a carefully chosen
+infinite admissible sequence.
 
 ## 4. Certification and boundaries
 
@@ -133,6 +155,7 @@ at `v4.35.0-rc2`. The following all run with warnings fatal:
 All new `#print axioms` reports must contain only
 `propext`, `Classical.choice`, `Quot.sound`, with zero `sorryAx`.
 The original scaffold's sorry-marked claims remain separate and are NOT
-used or built as premises. The dedicated head-pinned GitHub workflow
+used or built as premises. This draft is a fully certified counterexample
+to an auxiliary research statement, **not** a conjecture-solving PR. The dedicated head-pinned GitHub workflow
 checks this research module and both checker modes. No upstream/Palomar
 submission or mathematical priority claim.

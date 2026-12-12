@@ -1,7 +1,7 @@
 """Independent integer checker for singleton legal-prefix gap traps.
 
 Every test has an explicit exception path, including under python -O.
-Finite checks do NOT prove that a CRT family exists for every length.
+The all-length CRT-family theorem is proved in Lean, not by this checker.
 """
 from math import gcd, isqrt
 
@@ -56,7 +56,32 @@ def fixed_residue_fixture(r, Q, K, divs):
         yield (m, len(blocked), next_legal)
 
 
+def check_inductive_crt():
+    # Finite, independent replay of `extend_residue_square_trap`.
+    # The Lean theorem certifies all K, not merely these four steps.
+    r, Q, moduli = 0, 1, []
+    for K in range(1, 5):
+        p = max(Q, K) + 1
+        while not is_prime(p):
+            p += 1
+        require(p > Q and p > K, ('fresh-prime', K, p, Q))
+        require(gcd(Q, p) == 1, ('new-coprime-modulus', K))
+        modulus = p*p
+        desired = (-K) % modulus
+        multiplier = ((desired-r)*pow(Q, -1, modulus)) % modulus
+        r += Q*multiplier
+        Q *= modulus
+        moduli.append(p)
+        require(gcd(r, Q) == 1, ('coprime-CRT-class', K))
+        for j, d in enumerate(moduli, 1):
+            require(Q % (d*d) == 0 and (r+j) % (d*d) == 0,
+                    ('single-residue-square-trap', K, j, d))
+    print(f'PASS recursive CRT steps 1..4; modulus digits={len(str(Q))}; '
+          f'primes={moduli}')
+
+
 def main():
+    check_inductive_crt()
     fixtures=[
         (47, 4*49*25, 3, [2,7,5]),
         (241, 121*9*4*49, 4, [11,3,2,7]),
@@ -75,8 +100,7 @@ def main():
     # all primes used are odd and m+m is squarefree.
     for m in (47,241,2887):
         require(is_prime(m) and squarefree(m+m), ('seed legality',m))
-    # A small exact trap is not a proof of an unbounded-gap family.
-    print('PASS ordinary and optimized finite boundary tests; general CRT existence is analytic')
+    print('PASS ordinary and optimized finite boundary tests; all-K CRT theorem is Lean-certified')
 
 
 if __name__ == '__main__':

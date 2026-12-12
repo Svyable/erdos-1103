@@ -280,6 +280,155 @@ theorem no_uniform_singleton_gap_of_crt_family
   obtain ⟨t,hmt,htH,hlegal⟩ := huni m hprime hs ha
   exact hno t hmt (by omega) hlegal
 
+
+/-- Coprimality is invariant under an actual congruence modulo Q.
+    This is the exact inference needed to keep CRT residues prime-eligible. -/
+theorem coprime_of_modEq {x y Q : ℕ}
+    (hxy : x ≡ y [MOD Q]) (hy : y.Coprime Q) : x.Coprime Q := by
+  apply Classical.byContradiction
+  intro hx
+  obtain ⟨p,hp,hpx,hpQ⟩ := Nat.Prime.not_coprime_iff_dvd.mp hx
+  have hmod : x ≡ y [MOD p] := hxy.of_dvd hpQ
+  have hzero : x ≡ 0 [MOD p] := Nat.modEq_zero_iff_dvd.mpr hpx
+  have hpy : p ∣ y :=
+    Nat.modEq_zero_iff_dvd.mp (hmod.symm.trans hzero)
+  exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,hp,hpy,hpQ⟩) hy
+
+/-- The negative residue p²-k is coprime to p² when 0<k<p. -/
+theorem prime_square_sub_coprime {p k : ℕ}
+    (hp : p.Prime) (hk : 0<k) (hkp : k<p) :
+    (p*p-k).Coprime (p*p) := by
+  have hp1 : 1≤p := hp.one_le
+  have hppos : p≤p*p := by
+    calc p = p*1 := by simp
+      _ ≤ p*p := Nat.mul_le_mul_left p hp1
+  have hkpp : k≤p*p := by omega
+  have hnot : ¬p∣p*p-k := by
+    intro hdiv
+    have hpp : p∣p*p := Nat.dvd_mul_right p p
+    have hs : p*p-(p*p-k)=k := by omega
+    have hpk : p∣k := by
+      rw [←hs]
+      exact Nat.dvd_sub hpp hdiv
+    have hple := Nat.le_of_dvd hk hpk
+    omega
+  have hco : p.Coprime (p*p-k) :=
+    (hp.coprime_iff_not_dvd).mpr hnot
+  have hrev : (p*p-k).Coprime p := Nat.coprime_comm.mp hco
+  simpa [pow_two] using hrev.pow_right 2
+
+/-- One CRT step extends a square-trap family, while preserving
+    coprimality of the joint residue and its entire modulus. -/
+theorem extend_residue_square_trap {r Q K : ℕ}
+    (hQ : Q≠0) (hcop : r.Coprime Q)
+    (htrap : ResidueSquareTrap r Q K) :
+    ∃ r' Q' : ℕ, Q' ≠ 0 ∧ r'.Coprime Q' ∧
+      ResidueSquareTrap r' Q' (K+1) := by
+  obtain ⟨p,hpLarge,hp⟩ :=
+    Nat.exists_infinite_primes (max Q (K+1)+1)
+  have hpQ : Q<p := by omega
+  have hpK : K+1<p := by omega
+  have hpn : 0<p := hp.pos
+  have hQpos : 0<Q := by omega
+  have hpnot : ¬p∣Q := by
+    intro hdiv
+    have hle := Nat.le_of_dvd hQpos hdiv
+    omega
+  have hcoP : Q.Coprime p :=
+    Nat.coprime_comm.mp ((hp.coprime_iff_not_dvd).mpr hpnot)
+  have hcoP2 : Q.Coprime (p*p) := by
+    simpa [pow_two] using hcoP.pow_right 2
+  let u : ℕ := p*p-(K+1)
+  let c := Nat.chineseRemainder hcoP2 r u
+  let r' : ℕ := c.val
+  let Q' : ℕ := Q*(p*p)
+  have hmodQ : r' ≡ r [MOD Q] := c.property.1
+  have hmodP : r' ≡ u [MOD p*p] := c.property.2
+  have hcoQ : r'.Coprime Q := coprime_of_modEq hmodQ hcop
+  have hcoP' : r'.Coprime (p*p) :=
+    coprime_of_modEq hmodP
+      (prime_square_sub_coprime hp (by omega : 0<K+1) hpK)
+  have hcop' : r'.Coprime Q' := hcoQ.mul_right hcoP'
+  have hQ' : Q' ≠ 0 := by
+    dsimp [Q']
+    exact Nat.mul_ne_zero hQ (Nat.mul_ne_zero hp.ne_zero hp.ne_zero)
+  refine ⟨r',Q',hQ',hcop',?_⟩
+  intro j hj hjK
+  by_cases hOld : j≤K
+  · obtain ⟨d,hd,hdQ,hdr⟩ := htrap j hj hOld
+    have hdQ' : d*d∣Q' := by
+      dsimp [Q']
+      exact dvd_mul_of_dvd_left hdQ _
+    have hres : r'≡r [MOD d*d] := hmodQ.of_dvd hdQ
+    have hres' : r'+j≡r+j [MOD d*d] := hres.add_right j
+    have hdr' : d*d∣r'+j := by
+      apply Nat.modEq_zero_iff_dvd.mp
+      exact hres'.trans (Nat.modEq_zero_iff_dvd.mpr hdr)
+    exact ⟨d,hd,hdQ',hdr'⟩
+  · have he : j=K+1 := by omega
+    subst j
+    have hpp : (p*p)∣Q' := by
+      dsimp [Q']
+      exact Nat.dvd_mul_left (p*p) Q
+    have hsum : u+(K+1)=p*p := by
+      dsimp [u]
+      have hmul : p ≤ p*p := by
+        have hh := Nat.mul_le_mul_left p hp.one_le
+        simpa only [Nat.mul_one] using hh
+      have hbound : K+1 ≤ p*p := by omega
+      omega
+    have hres : r'+(K+1)≡u+(K+1) [MOD p*p] :=
+      hmodP.add_right (K+1)
+    rw [hsum] at hres
+    have hdiv : p*p∣r'+(K+1) :=
+      Nat.modEq_zero_iff_dvd.mp
+        (hres.trans (Nat.modEq_zero_iff_dvd.mpr (Nat.dvd_refl (p*p))))
+    exact ⟨p,hp.one_lt,hpp,hdiv⟩
+
+/-- Every desired gap length has a coprime CRT residue with all
+    prescribed square factors. This discharges the formerly written
+    ∀K hypothesis by a finite induction, not by an analytic sieve. -/
+theorem all_residue_square_traps :
+    ∀ K : ℕ, ∃ r Q : ℕ, Q≠0 ∧ r.Coprime Q ∧ ResidueSquareTrap r Q K := by
+  intro K
+  induction K with
+  | zero =>
+      refine ⟨0,1,by decide,by decide,?_⟩
+      intro j hj hj0
+      omega
+  | succ K ih =>
+      obtain ⟨r,Q,hQ,hco,hT⟩ := ih
+      simpa only [Nat.succ_eq_add_one] using
+        (extend_residue_square_trap hQ hco hT)
+
+/-- For every requested gap H and every lower threshold B, there is
+    an odd prime seed m>B that is legal and admissible, while every
+    positive extension t≤m+H fails. This directly falsifies a bound
+    depending only on the singleton cardinality k=1. -/
+theorem arbitrarily_large_prime_gaps (H B : ℕ) :
+    ∃ m : ℕ, B<m ∧ m.Prime ∧
+      SquarefreeSums ({m} : Finset ℕ) ∧
+      Admissible ({m} : Finset ℕ) ∧
+      (∀ t, m<t → t≤m+H → ¬ LegalExtension {m} t) := by
+  obtain ⟨r,Q,hQ,hco,hCRT⟩ := all_residue_square_traps H
+  obtain ⟨m,hmB,hprime,hs,ha,hno⟩ :=
+    prime_gaps_from_residue_trap hQ hco hCRT B
+  refine ⟨m,hmB,hprime,hs,ha,?_⟩
+  intro t hmt ht
+  exact hno t hmt (by omega)
+
+#print axioms arbitrarily_large_prime_gaps
+
+/-- UNCONDITIONAL, FORMALLY CERTIFIED REFUTATION of the overstrong
+    singleton uniform finite-extension bound. This is not Erdős #1103. -/
+theorem no_uniform_singleton_gap (H : ℕ) : ¬ UniformSingletonGap H :=
+  no_uniform_singleton_gap_of_crt_family all_residue_square_traps H
+
+#print axioms coprime_of_modEq
+#print axioms prime_square_sub_coprime
+#print axioms extend_residue_square_trap
+#print axioms all_residue_square_traps
+#print axioms no_uniform_singleton_gap
 #print axioms no_uniform_singleton_gap_of_crt_family
 #print axioms residue_trap_241
 #print axioms arbitrarily_large_prime_nine_gaps

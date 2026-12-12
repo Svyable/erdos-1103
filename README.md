@@ -4,8 +4,10 @@
 
 **Research correction (December 12, 2026):** The absolute finite-extension
 gap proposed below, depending **only** on `k=|F|` and not on `max F`, is
-**false even for legal admissible singletons**. A CRT/Dirichlet construction
-forces arbitrarily long gaps after singleton prime seeds. See
+**false even for legal admissible singletons**. A *complete Lean proof*
+of the CRT/Dirichlet obstruction constructs arbitrarily long gaps after
+singleton prime seeds. Its exact unconditional theorem is
+`Erdos1103.SingletonSquareTrap.no_uniform_singleton_gap`. See
 [SingletonSquareTrap.md](research/SingletonSquareTrap.md) and its
 Lean-certified fixed-residue infinite-family theorems. The separate
 endpoint-dependent estimates in `research/SHORT-EXTENSION-WINDOWS.md` are
