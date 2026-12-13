@@ -164,6 +164,16 @@ def OutsideSquareBad (F P : Finset ℕ) (t : ℕ) : Prop :=
   ∃ p : ℕ, p.Prime ∧ p ∉ P ∧
     (p*p ∣ t+t ∨ ∃ a ∈ F, p*p ∣ t+a)
 
+/-- Number of the n actual wheel-progression candidates obstructed by
+at least one prime square outside P. The predicate is mathematically
+finite to COUNT but is not computationally decidable by Lean without
+classical choice: its existential quantifier ranges over all primes. -/
+noncomputable def outsideSquareBadCount
+    (F P : Finset ℕ) (t₀ Q n : ℕ) : ℕ := by
+  classical
+  exact ((Finset.range n).filter (fun i =>
+    OutsideSquareBad F P (t₀+i*Q))).card
+
 /-- A Q-spaced integer progression contains EXACTLY n distinct
 candidates, with no density heuristics or asymptotic assumption. -/
 theorem wheel_progression_card (Q t₀ n : ℕ) (hQ : 0 < Q) :
@@ -248,9 +258,8 @@ theorem legal_extension_of_outside_square_budget
       B < t₀ →
       t₀ ≤ B + (∏ p ∈ P, p ^ 2) →
       (∀ p ∈ P, (t₀ : ZMod (p ^ 2)) = r p) →
-      ((Finset.range n).filter (fun i =>
-        OutsideSquareBad F P
-          (t₀+i*(∏ p ∈ P, p ^ 2)))).card < n) :
+      outsideSquareBadCount F P t₀
+        (∏ p ∈ P, p ^ 2) n < n) :
     ∃ t : ℕ, B < t ∧
       t ≤ B+n*(∏ p ∈ P, p ^ 2) ∧
       LegalExtension F t := by
@@ -263,7 +272,7 @@ theorem legal_extension_of_outside_square_budget
       ((Finset.range n).filter (fun i =>
         OutsideSquareBad F P (t₀+i*Q))).card <
         (Finset.range n).card := by
-    simpa only [Q, Finset.card_range] using hlt
+    simpa only [outsideSquareBadCount, Q, Finset.card_range] using hlt
   obtain ⟨i,hi,hinot⟩ :=
     Finset.exists_mem_notMem_of_card_lt_card hcard
   let t : ℕ := t₀+i*Q
