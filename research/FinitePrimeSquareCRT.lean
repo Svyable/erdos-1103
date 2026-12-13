@@ -126,7 +126,7 @@ theorem finite_prime_square_crt_every_wheel_window
     dsimp [t']
     omega
   have hmodQ : t' ≡ t [MOD Q] := by
-    have hh : d%Q ≡ d [MOD Q] := Nat.ModEq.mod_modEq d Q
+    have hh : d%Q ≡ d [MOD Q] := Nat.mod_modEq d Q
     have hsum : B+1+d%Q ≡ B+1+d [MOD Q] :=
       hh.add_left (B+1)
     simpa only [t', hdEq] using hsum
