@@ -141,6 +141,190 @@ theorem finite_prime_square_crt_every_wheel_window
       (ZMod.natCast_eq_natCast_iff t' t (p ^ 2)).mpr hmodP
     exact heq.trans (htP p hp)
 
+
+/-! ## Quantitative finite-wheel supply and the exact squarefree tail
+
+The wheel gives not merely one candidate, but one candidate in every
+consecutive Q-block and a full Q-spaced progression of n candidates.
+A strict upper bound on the number failing the outside-prime-square
+tests then yields an ACTUAL legal extension. The missing analytic
+estimate is an explicit, inspectable assumption, never an axiom.
+-/
+
+/-- Source-level diagonal-inclusive squarefree-sum legality. -/
+def SquarefreeSums (F : Finset ℕ) : Prop :=
+  ∀ a ∈ F, ∀ b ∈ F, Squarefree (a + b)
+
+/-- Exact source-level extension criterion, including repeated sums. -/
+def LegalExtension (F : Finset ℕ) (t : ℕ) : Prop :=
+  t ∉ F ∧ SquarefreeSums (insert t F)
+
+/-- A genuine outside-wheel obstruction of an actual candidate t. -/
+def OutsideSquareBad (F P : Finset ℕ) (t : ℕ) : Prop :=
+  ∃ p : ℕ, p.Prime ∧ p ∉ P ∧
+    (p*p ∣ t+t ∨ ∃ a ∈ F, p*p ∣ t+a)
+
+/-- A Q-spaced integer progression contains EXACTLY n distinct
+candidates, with no density heuristics or asymptotic assumption. -/
+theorem wheel_progression_card (Q t₀ n : ℕ) (hQ : 0 < Q) :
+    ((Finset.range n).image (fun i => t₀+i*Q)).card = n := by
+  classical
+  have hinj : Function.Injective (fun i : ℕ => t₀+i*Q) := by
+    intro i j hij
+    have hmul : i*Q=j*Q := Nat.add_left_cancel hij
+    exact Nat.eq_of_mul_eq_mul_right hQ hmul
+  simpa using Finset.card_image_of_injective (Finset.range n) hinj
+
+/-- Strong finite-CRT supply: for EVERY B and n, a single base
+representative t₀ generates n actual congruent integers, all in
+(B,B+nQ], one in each consecutive Q-block. -/
+theorem wheel_progression_supply
+    (P : Finset ℕ) (hP : ∀ p ∈ P, p.Prime)
+    (r : (p : ℕ) → ZMod (p ^ 2)) (B n : ℕ) :
+    ∃ t₀ : ℕ,
+      B < t₀ ∧ t₀ ≤ B + (∏ p ∈ P, p ^ 2) ∧
+      (∀ p ∈ P, (t₀ : ZMod (p ^ 2)) = r p) ∧
+      (∀ i < n,
+         B < t₀ + i*(∏ p ∈ P, p ^ 2) ∧
+         t₀ + i*(∏ p ∈ P, p ^ 2) ≤
+           B + n*(∏ p ∈ P, p ^ 2) ∧
+         ∀ p ∈ P,
+           ((t₀+i*(∏ p ∈ P, p ^ 2) : ℕ) : ZMod (p ^ 2)) = r p) := by
+  classical
+  obtain ⟨t₀,hB,hbound,hr⟩ :=
+    finite_prime_square_crt_every_wheel_window P hP r B
+  let Q : ℕ := ∏ p ∈ P, p ^ 2
+  have hQpos : 0 < Q := by
+    dsimp [Q]
+    exact Finset.prod_pos (fun p hp => pow_pos (hP p hp).pos 2)
+  have hb : t₀ ≤ B + Q := hbound
+  refine ⟨t₀,hB,hbound,hr,?_⟩
+  intro i hi
+  have hiN : i + 1 ≤ n := by omega
+  have hlow : B < t₀ + i*Q := by omega
+  have hupper : t₀ + i*Q ≤ B + n*Q := by
+    calc
+      t₀ + i*Q ≤ (B+Q)+i*Q := Nat.add_le_add_right hb _
+      _ = B + (i+1)*Q := by ring
+      _ ≤ B+n*Q := Nat.add_le_add_left
+        (Nat.mul_le_mul_right Q hiN) B
+  have hmodQ : t₀+i*Q ≡ t₀ [MOD Q] := by
+    have hm : Q*i+t₀ ≡ t₀ [MOD Q] :=
+      Nat.ModEq.modulus_mul_add
+    simpa only [Nat.mul_comm, Nat.add_comm] using hm
+  refine ⟨?_,?_,?_⟩
+  · simpa only [Q] using hlow
+  · simpa only [Q] using hupper
+  · intro p hp
+    have hdiv : p ^ 2 ∣ Q := by
+      dsimp [Q]
+      exact Finset.dvd_prod_of_mem (fun p => p ^ 2) hp
+    have hz :
+        ((t₀+i*Q : ℕ) : ZMod (p ^ 2)) =
+          (t₀ : ZMod (p ^ 2)) :=
+      (ZMod.natCast_eq_natCast_iff _ _ _).mpr
+        (hmodQ.of_dvd hdiv)
+    have hrp := hr p hp
+    have hresult := hz.trans hrp
+    simpa only [Q] using hresult
+
+/-- EXACT transfer into genuine squarefree-sum legality.
+
+For each permitted wheel residue, the number of *actual* candidates
+in an n-block progression with some outside-wheel prime-square
+obstruction is assumed strictly less than n. This is the only
+remaining analytic budget. The conclusion uses one SAME integer t,
+preserves all original pair sums, and includes t+t. -/
+theorem legal_extension_of_outside_square_budget
+    (F : Finset ℕ) (hF : SquarefreeSums F)
+    (hne : F.Nonempty)
+    (P : Finset ℕ) (hP : ∀ p ∈ P, p.Prime)
+    (r : (p : ℕ) → ZMod (p ^ 2))
+    (B n : ℕ) (hB : F.max' hne ≤ B)
+    (hlocal : ∀ p ∈ P,
+      (r p + r p ≠ 0) ∧
+      (∀ a ∈ F, r p + (a : ZMod (p ^ 2)) ≠ 0))
+    (hbudget : ∀ t₀ : ℕ,
+      B < t₀ →
+      t₀ ≤ B + (∏ p ∈ P, p ^ 2) →
+      (∀ p ∈ P, (t₀ : ZMod (p ^ 2)) = r p) →
+      ((Finset.range n).filter (fun i =>
+        OutsideSquareBad F P
+          (t₀+i*(∏ p ∈ P, p ^ 2)))).card < n) :
+    ∃ t : ℕ, B < t ∧
+      t ≤ B+n*(∏ p ∈ P, p ^ 2) ∧
+      LegalExtension F t := by
+  classical
+  obtain ⟨t₀,ht₀,hbound,hr,hprogress⟩ :=
+    wheel_progression_supply P hP r B n
+  let Q : ℕ := ∏ p ∈ P, p ^ 2
+  have hlt := hbudget t₀ ht₀ hbound hr
+  have hcard :
+      ((Finset.range n).filter (fun i =>
+        OutsideSquareBad F P (t₀+i*Q))).card <
+        (Finset.range n).card := by
+    simpa only [Q, Finset.card_range] using hlt
+  obtain ⟨i,hi,hinot⟩ :=
+    Finset.exists_mem_notMem_of_card_lt_card hcard
+  let t : ℕ := t₀+i*Q
+  have hgood : ¬ OutsideSquareBad F P t := by
+    intro hbad
+    apply hinot
+    exact Finset.mem_filter.mpr ⟨hi,hbad⟩
+  obtain ⟨htlo, hthi, hres⟩ :=
+    hprogress i (Finset.mem_range.mp hi)
+  have hlow : B < t := by simpa only [t,Q] using htlo
+  have hupp : t ≤ B+n*Q := by simpa only [t,Q] using hthi
+  have htailSelf : Squarefree (t+t) := by
+    apply Nat.squarefree_iff_prime_squarefree.mpr
+    intro p hp hdiv
+    by_cases hpP : p ∈ P
+    · have hz : ((t+t : ℕ) : ZMod (p ^ 2)) = 0 := by
+        apply (ZMod.natCast_eq_zero_iff (t+t) (p ^ 2)).mpr
+        simpa only [pow_two] using hdiv
+      have hrp : (t : ZMod (p ^ 2)) = r p := by
+        simpa only [t,Q] using hres p hpP
+      have heq : r p + r p = 0 := by
+        simpa only [Nat.cast_add, hrp] using hz
+      exact (hlocal p hpP).1 heq
+    · apply hgood
+      exact ⟨p,hp,hpP,Or.inl hdiv⟩
+  have htailMix : ∀ a ∈ F, Squarefree (t+a) := by
+    intro a ha
+    apply Nat.squarefree_iff_prime_squarefree.mpr
+    intro p hp hdiv
+    by_cases hpP : p ∈ P
+    · have hz : ((t+a : ℕ) : ZMod (p ^ 2)) = 0 := by
+        apply (ZMod.natCast_eq_zero_iff (t+a) (p ^ 2)).mpr
+        simpa only [pow_two] using hdiv
+      have hrp : (t : ZMod (p ^ 2)) = r p := by
+        simpa only [t,Q] using hres p hpP
+      have heq : r p + (a : ZMod (p ^ 2)) = 0 := by
+        simpa only [Nat.cast_add, hrp] using hz
+      exact (hlocal p hpP).2 a ha heq
+    · apply hgood
+      exact ⟨p,hp,hpP,Or.inr ⟨a,ha,hdiv⟩⟩
+  have hnot : t ∉ F := by
+    intro htF
+    have htle := Finset.le_max' F t htF
+    omega
+  refine ⟨t,hlow,?_,hnot,?_⟩
+  · simpa only [Q] using hupp
+  · intro a ha b hb
+    simp only [Finset.mem_insert] at ha hb
+    rcases ha with ha | ha
+    · rcases hb with hb | hb
+      · rw [ha,hb]; exact htailSelf
+      · rw [ha]; exact htailMix b hb
+    · rcases hb with hb | hb
+      · rw [hb]
+        simpa only [Nat.add_comm] using htailMix a ha
+      · exact hF a ha b hb
+
+#print axioms wheel_progression_card
+#print axioms wheel_progression_supply
+#print axioms legal_extension_of_outside_square_budget
+
 #print axioms finite_prime_square_crt_every_wheel_window
 
 #print axioms pairwise_prime_square_coprime
