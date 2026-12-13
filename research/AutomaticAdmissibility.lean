@@ -2,6 +2,8 @@ import Mathlib.Data.Nat.Squarefree
 import Mathlib.Data.ZMod.Basic
 
 set_option autoImplicit false
+-- Local proof-valued NeZero instances are required to use Fintype (ZMod (p^2)).
+set_option linter.style.haveILetI false
 
 namespace Erdos1103.AutomaticAdmissibility
 
