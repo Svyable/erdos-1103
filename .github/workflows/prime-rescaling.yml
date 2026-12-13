@@ -1,0 +1,50 @@
+name: Erdős 1103 positive finite bridge exact-head audit
+on:
+  pull_request:
+    paths:
+      - 'research/PrimeRescaling.lean'
+      - 'research/PrimeRescaling.md'
+      - 'research/check_prime_rescaling.py'
+      - '.github/workflows/prime-rescaling.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-head:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Check exact immutable head, formal arithmetic and falsifiers
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          lake exe cache get Mathlib.Data.Nat.Squarefree Mathlib.Data.Nat.Prime.Basic Mathlib.Data.Nat.Prime.Infinite Mathlib.Data.Nat.ModEq
+          lake env lean -DwarningAsError=true research/PrimeRescaling.lean | tee prime-rescaling-audit.log
+          python3 research/check_prime_rescaling.py
+          python3 -O research/check_prime_rescaling.py
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          src=Path('research/PrimeRescaling.lean').read_text()
+          log=Path('prime-rescaling-audit.log').read_text()
+          names=re.findall(r'(?m)^#print axioms ([A-Za-z0-9_]+)$',src)
+          assert len(names)==21,(len(names),names)
+          assert 'sorryAx' not in log and 'error:' not in log
+          for name in names:
+              m=re.search(r"'Erdos1103.PrimeRescaling\."+re.escape(name)+
+                          r"' depends on axioms: \[([^]]*)\]",log)
+              assert m,name
+              a={x.strip() for x in m[1].split(',')}
+              assert a <= {'propext','Classical.choice','Quot.sound'},(name,a)
+          print('PASS exact-head 21 declarations, standard axioms only')
+          PY
