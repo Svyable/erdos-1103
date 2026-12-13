@@ -132,6 +132,7 @@ theorem forbiddenSquareClasses_card_le (F : Finset ℕ) (p : ℕ) :
     larger than the three-fold exclusion budget. The prime/odd
     inputs are retained to match the saturation-sieve contract.
     No assumptions about independent residue choices are made. -/
+set_option linter.style.haveILetI false in
 theorem fresh_class_of_budget (F : Finset ℕ) (p : ℕ)
     (hp : p.Prime) (hpodd : p ≠ 2)
     (hbudget : 2 * F.card + 1 < p ^ 2) :
