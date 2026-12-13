@@ -87,3 +87,33 @@ The three additional Lean theorems are:
 
 The stacked exact-head CI audits **nine** named theorems including those
 from the parent draft, with the same standard-axiom whitelist.
+
+## Stacked frontier: all-prime local saturation (third draft)
+
+This separate layer strengthens the simple F.card budget into the *actual*
+occupied projection cardinality. Define
+`R_p(F) := {a mod p² : a ∈ F}`. For any legal F and any prime p:
+
+1. `legal_projection_card_bound`: `2*|R_p(F)| + 1 ≤ p²`,
+   equivalently `|R_p(F)| ≤ (p²-1)/2`. Proof uses the certified
+   no-zero/no-opposite geometry, injectivity of negation, and finite
+   disjoint-union cardinalities. This holds at p=2 as well as odd p.
+2. `fresh_residue_card_budget`: any finite residue set R with
+   `2*|R|+1 < p²` has a missing class outside `{0}∪R∪(-R)`.
+3. `local_saturation_choice`: for any nonempty legal F and **every**
+   prime p, there exists one residue x modulo p² with x≠0 and
+   x+a≠0 for every a∈F, such that
+   `|R_p(F)∪{x}| = min(|R_p(F)|+1,(p²-1)/2)`.
+   If the projection is saturated, choose an existing residue; if
+   unsaturated, the strengthened projection budget supplies a fresh
+   class. No p²>2*|F|+1 condition is needed.
+
+All choices are for an actual legal source prefix, never synthetic
+unrealizable forbidden arrays. **Quantifier boundary:** this theorem
+proves local existence separately for every p, not one integer x that
+simultaneously realizes the chosen classes for infinitely many primes.
+The simultaneous short-window sieve and its large-square tail remain
+unproved and are not premises of these new finite results.
+
+The stacked exact-head CI audits 12 named Lean theorems, warnings fatal,
+against the standard axiom whitelist. Keep parent drafts separate.
