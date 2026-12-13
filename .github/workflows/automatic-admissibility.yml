@@ -40,7 +40,7 @@ jobs:
           prefix = "Erdos1103.AutomaticAdmissibility."
           for name in names:
               qualified = "'" + prefix + name + "'"
-              pattern = re.escape(qualified) + r"\\s+depends on axioms: \\[([^]]*)\\]"
+              pattern = re.escape(qualified) + r"\s+depends on axioms: \[([^]]*)\]"
               match = re.search(pattern, log, re.S)
               if match is None:
                   assert qualified + " does not depend on any axioms" in log, (name, log)
