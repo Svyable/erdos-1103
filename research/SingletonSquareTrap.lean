@@ -6,6 +6,7 @@ import Mathlib.NumberTheory.LSeries.PrimesInAP
 import Mathlib.Data.Nat.ModEq
 
 set_option autoImplicit false
+set_option linter.style.haveILetI false
 namespace Erdos1103.SingletonSquareTrap
 
 /-- Exact source predicate: repeated summands are included. -/
@@ -463,8 +464,6 @@ substitution enters this argument.
 
 /-- A coprime CRT class encoding an interval of mixed-sum square
 obstructions for a fixed positive coefficient c. -/
-set_option linter.style.haveILetI false
-
 def LinearResidueSquareTrap (c r Q K : ℕ) : Prop :=
   ∀ j : ℕ, 1 ≤ j → j ≤ K →
     ∃ d : ℕ, 1 < d ∧ d*d ∣ Q ∧ d*d ∣ c*r+j
@@ -661,6 +660,8 @@ theorem cofinally_long_gaps_for_every_legal_shape
     Finset.mem_image.mpr ⟨M,hMem,rfl⟩
   refine ⟨q,by omega,hqp,hscaled,hcard,?_⟩
   intro t htlow hthigh hext
+  have htl : q*M<t := by simpa only [M] using htlow
+  have hth : t≤q*M+H := by simpa only [M] using hthigh
   let j : ℕ := t-q*M
   have hj1 : 1≤j := by dsimp [j]; omega
   have hjH : j≤H := by dsimp [j]; omega
