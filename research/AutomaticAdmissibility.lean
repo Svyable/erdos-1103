@@ -91,6 +91,115 @@ theorem extension_implies_admissible (F : Finset ℕ) (t : ℕ)
     Admissible (insert t F) :=
   legal_implies_admissible (insert t F) hext.2
 
+
+/-! ## Quantitative finite-prime extension geometry
+
+This section is independent of the analytic sieve. It proves a *real*
+nonempty local supply rather than assuming compatible residue labels.
+For odd primes p with p² > 2|F|+1, the classes 0, F and -F cannot
+cover ZMod(p²). The chosen unused class grows the local projection.
+-/
+
+/-- The exact three-fold exclusion for simultaneously creating a
+    new occupied residue while avoiding zero and additive opposites. -/
+noncomputable def forbiddenSquareClasses (F : Finset ℕ) (p : ℕ) :
+    Finset (ZMod (p ^ 2)) := by
+  classical
+  exact insert 0
+    ((F.image (fun a : ℕ => (a : ZMod (p ^ 2)))) ∪
+     (F.image (fun a : ℕ => -(a : ZMod (p ^ 2)))))
+
+/-- The union bound is completely uniform in the actual residue
+    pattern; collisions can only *decrease* its cardinality. -/
+theorem forbiddenSquareClasses_card_le (F : Finset ℕ) (p : ℕ) :
+    (forbiddenSquareClasses F p).card ≤ 2 * F.card + 1 := by
+  classical
+  let R : Finset (ZMod (p ^ 2)) :=
+    F.image (fun a : ℕ => (a : ZMod (p ^ 2)))
+  let N : Finset (ZMod (p ^ 2)) :=
+    F.image (fun a : ℕ => -(a : ZMod (p ^ 2)))
+  have hi : (insert (0 : ZMod (p ^ 2)) (R ∪ N)).card ≤
+      (R ∪ N).card + 1 := Finset.card_insert_le _ _
+  have hu : (R ∪ N).card ≤ R.card + N.card :=
+    Finset.card_union_le _ _
+  have hr : R.card ≤ F.card := Finset.card_image_le
+  have hn : N.card ≤ F.card := Finset.card_image_le
+  change (insert (0 : ZMod (p ^ 2)) (R ∪ N)).card ≤
+    2 * F.card + 1
+  omega
+
+/-- A true missing residue class exists at every prime square
+    larger than the three-fold exclusion budget. The prime/odd
+    inputs are retained to match the saturation-sieve contract.
+    No assumptions about independent residue choices are made. -/
+theorem fresh_class_of_budget (F : Finset ℕ) (p : ℕ)
+    (hp : p.Prime) (hpodd : p ≠ 2)
+    (hbudget : 2 * F.card + 1 < p ^ 2) :
+    ∃ x : ZMod (p ^ 2), x ≠ 0 ∧
+      (∀ a ∈ F, x ≠ (a : ZMod (p ^ 2)) ∧
+                  x ≠ -(a : ZMod (p ^ 2))) := by
+  classical
+  have hsmall : (forbiddenSquareClasses F p).card <
+      (Finset.univ : Finset (ZMod (p ^ 2))).card := by
+    have hc := forbiddenSquareClasses_card_le F p
+    have htotal :
+        (Finset.univ : Finset (ZMod (p ^ 2))).card = p ^ 2 := by
+      simp
+    omega
+  obtain ⟨x, _, hx⟩ :=
+    Finset.exists_mem_notMem_of_card_lt_card hsmall
+  refine ⟨x, ?_, ?_⟩
+  · intro hz
+    apply hx
+    rw [hz]
+    exact Finset.mem_insert_self _ _
+  · intro a ha
+    constructor
+    · intro heq
+      apply hx
+      rw [heq]
+      unfold forbiddenSquareClasses
+      apply Finset.mem_insert_of_mem
+      apply Finset.mem_union.mpr
+      exact Or.inl (Finset.mem_image.mpr ⟨a, ha, rfl⟩)
+    · intro heq
+      apply hx
+      rw [heq]
+      unfold forbiddenSquareClasses
+      apply Finset.mem_insert_of_mem
+      apply Finset.mem_union.mpr
+      exact Or.inr (Finset.mem_image.mpr ⟨a, ha, rfl⟩)
+
+/-- Every fresh local class supplied by the quantitative budget
+    avoids all mixed-square obstructions and genuinely increases
+    the cardinality of the occupied mod-p² projection by one.
+    This does not yet give one *integer* working at all primes. -/
+theorem fresh_class_increases_projection (F : Finset ℕ) (p : ℕ)
+    (hp : p.Prime) (hpodd : p ≠ 2)
+    (hbudget : 2 * F.card + 1 < p ^ 2) :
+    ∃ x : ZMod (p ^ 2), x ≠ 0 ∧
+      (∀ a ∈ F, x + (a : ZMod (p ^ 2)) ≠ 0) ∧
+      (insert x (F.image (fun a : ℕ => (a : ZMod (p ^ 2))))).card =
+        (F.image (fun a : ℕ => (a : ZMod (p ^ 2)))).card + 1 := by
+  classical
+  obtain ⟨x, hx0, hx⟩ := fresh_class_of_budget F p hp hpodd hbudget
+  refine ⟨x, hx0, ?_, ?_⟩
+  · intro a ha hsum
+    have hneg : x = -(a : ZMod (p ^ 2)) := by
+      calc
+        x = x + (a : ZMod (p ^ 2)) - (a : ZMod (p ^ 2)) := by simp
+        _ = -(a : ZMod (p ^ 2)) := by rw [hsum]; simp
+    exact (hx a ha).2 hneg
+  · have hnot : x ∉ F.image (fun a : ℕ => (a : ZMod (p ^ 2))) := by
+      intro hmem
+      obtain ⟨a, ha, heq⟩ := Finset.mem_image.mp hmem
+      exact (hx a ha).1 heq.symm
+    exact Finset.card_insert_of_not_mem hnot
+
+#print axioms forbiddenSquareClasses_card_le
+#print axioms fresh_class_of_budget
+#print axioms fresh_class_increases_projection
+
 #print axioms member_squarefree
 #print axioms diagonal_prime_square_nonzero
 #print axioms diagonal_implies_admissible
