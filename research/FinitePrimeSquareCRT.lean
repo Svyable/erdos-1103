@@ -4,6 +4,7 @@ import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Tactic
 
 set_option autoImplicit false
+set_option linter.style.haveILetI false
 
 namespace Erdos1103.FinitePrimeSquareCRT
 
@@ -96,7 +97,8 @@ theorem finite_prime_square_crt
         ((r p).val : ZMod (p ^ 2)) := by
       apply (ZMod.natCast_eq_natCast_iff t (r p).val (p ^ 2)).mpr
       exact hmod
-    simpa only [ZMod.natCast_zmod_val] using hcast
+    haveI : NeZero (p ^ 2) := ⟨pow_ne_zero 2 (hP p hp).ne_zero⟩
+    exact hcast.trans (ZMod.natCast_zmod_val (r p))
 
 #print axioms pairwise_prime_square_coprime
 #print axioms finite_prime_square_crt
