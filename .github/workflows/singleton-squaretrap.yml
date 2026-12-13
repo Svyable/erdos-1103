@@ -5,6 +5,7 @@ on:
       - 'research/SingletonSquareTrap.lean'
       - 'research/SingletonSquareTrap.md'
       - 'research/check_singleton_squaretrap.py'
+      - 'research/check_shape_scaled_trap.py'
       - 'README.md'
       - '.github/workflows/singleton-squaretrap.yml'
   workflow_dispatch:
@@ -33,6 +34,8 @@ jobs:
           lake env lean -DwarningAsError=true research/SingletonSquareTrap.lean | tee squaretrap-audit.log
           python3 research/check_singleton_squaretrap.py
           python3 -O research/check_singleton_squaretrap.py
+          python3 research/check_shape_scaled_trap.py
+          python3 -O research/check_shape_scaled_trap.py
           python3 - <<'PY'
           from pathlib import Path
           import re
