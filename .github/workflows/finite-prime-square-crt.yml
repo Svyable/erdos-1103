@@ -1,0 +1,50 @@
+name: Erdős 1103 finite prime-square CRT exact-head audit
+on:
+  pull_request:
+    paths:
+      - 'research/FinitePrimeSquareCRT.lean'
+      - 'research/FINITE-PRIME-SQUARE-CRT.md'
+      - '.github/workflows/finite-prime-square-crt.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-head:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Certify finite-wheel CRT and axiom footprint
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          lake exe cache get Mathlib.Data.Nat.ChineseRemainder Mathlib.Data.ZMod.Basic Mathlib.Data.Nat.Prime.Basic Mathlib.Tactic
+          lake env lean -DwarningAsError=true research/FinitePrimeSquareCRT.lean | tee crt-audit.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          src=Path('research/FinitePrimeSquareCRT.lean').read_text()
+          log=Path('crt-audit.log').read_text()
+          names=re.findall(r'(?m)^#print axioms ([A-Za-z0-9_]+)$',src)
+          assert names == ['pairwise_prime_square_coprime','finite_prime_square_crt'],names
+          assert 'sorryAx' not in log and 'error:' not in log,log
+          for name in names:
+              qualified="'Erdos1103.FinitePrimeSquareCRT."+name+"'"
+              pattern=re.escape(qualified)+r"\s+depends on axioms: \[([^]]*)\]"
+              m=re.search(pattern,log,re.S)
+              if m is None:
+                  assert qualified+' does not depend on any axioms' in log,(name,log)
+              else:
+                  used={a.strip() for a in m.group(1).split(',')}
+                  assert used <= {'propext','Classical.choice','Quot.sound'},(name,used)
+          print('PASS exact-head finite CRT, two named theorems, standard axioms')
+          PY
