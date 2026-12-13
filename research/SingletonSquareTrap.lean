@@ -811,14 +811,7 @@ theorem prime_scale_preserves_saturation
   · subst p
     have ⟨hnew,hold⟩ :=
       prime_scale_projection_card_at_self F hne hq hbig
-    have hqnot2 : q ≠ 2 := by
-      have hm := Finset.le_max' F (F.max' hne)
-        (Finset.max'_mem F hne)
-      have hpos : 0 < F.max' hne := by
-        -- F is nonempty and, under saturation, the case max F=0
-        -- is ruled out by the squarefree-sum legality in its caller.
-        omega
-      omega
+    have hqnot2 : q ≠ 2 := hpodd
     have hs := hSat q hq hqnot2
     change
       ((F.image (fun a => q*a)).image
