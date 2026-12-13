@@ -2,6 +2,8 @@ import Mathlib.Data.Nat.Squarefree
 import Mathlib.Data.ZMod.Basic
 
 set_option autoImplicit false
+-- Local proof-valued NeZero instances are required to use Fintype (ZMod (p^2)).
+set_option linter.style.haveILetI false
 
 namespace Erdos1103.AutomaticAdmissibility
 
@@ -352,7 +354,7 @@ theorem local_saturation_choice (F : Finset ℕ)
       omega
   · have hlt : R.card < h := by omega
     have hbudget : 2 * R.card + 1 < p ^ 2 := by
-      dsimp [h]
+      have hh : h = (p ^ 2 - 1) / 2 := rfl
       omega
     obtain ⟨x, hx0, hx⟩ := fresh_residue_card_budget p hp R hbudget
     have hxNotR : x ∉ R := by
