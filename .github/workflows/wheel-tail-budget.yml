@@ -1,0 +1,52 @@
+name: Erdős 1103 wheel supply and exact tail budget
+on:
+  pull_request:
+    paths:
+      - 'research/FinitePrimeSquareCRT.lean'
+      - 'research/WHEEL-TAIL-BUDGET.md'
+      - '.github/workflows/wheel-tail-budget.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-head:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Kernel compile and standard-axiom closure at immutable PR head
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          lake exe cache get Mathlib.Data.Nat.ChineseRemainder Mathlib.Data.ZMod.Basic Mathlib.Data.Nat.Prime.Basic Mathlib.Tactic
+          lake env lean -DwarningAsError=true research/FinitePrimeSquareCRT.lean | tee /tmp/wheel-tail-axioms.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          s=Path('research/FinitePrimeSquareCRT.lean').read_text()
+          out=Path('/tmp/wheel-tail-axioms.log').read_text()
+          names=re.findall(r'(?m)^#print axioms ([A-Za-z0-9_]+)$',s)
+          expected={'finite_prime_square_crt','pairwise_prime_square_coprime',
+                    'finite_prime_square_crt_every_wheel_window','wheel_progression_card',
+                    'wheel_progression_supply','legal_extension_of_outside_square_budget'}
+          assert len(names)==6 and set(names)==expected,(len(names),names)
+          assert 'sorryAx' not in out and 'error:' not in out,out
+          for name in names:
+              qualified="'Erdos1103.FinitePrimeSquareCRT."+name+"'"
+              m=re.search(re.escape(qualified)+r'\s+depends on axioms: \[([^]]*)\]',out,re.S)
+              if m:
+                  used={x.strip() for x in m[1].split(',')}
+                  assert used <= {'propext','Classical.choice','Quot.sound'},(name,used)
+              else:
+                  assert qualified+' does not depend on any axioms' in out,name
+          print('PASS: wheel-tail exact-head kernel and six axiom audits')
+          PY
