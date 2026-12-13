@@ -37,15 +37,14 @@ jobs:
           names = re.findall(r"(?m)^#print axioms ([A-Za-z0-9_]+)$", src)
           assert len(names) == 6, names
           assert "sorryAx" not in log and "error:" not in log, log
-          prefix = "'Erdos1103.AutomaticAdmissibility."
+          prefix = "Erdos1103.AutomaticAdmissibility."
           for name in names:
-              line = next((s for s in log.splitlines()
-                  if s.startswith(prefix + name + "'")), None)
-              assert line is not None, (name, log)
-              if "does not depend on any axioms" in line:
+              qualified = "'" + prefix + name + "'"
+              pattern = re.escape(qualified) + r"\\s+depends on axioms: \\[([^]]*)\\]"
+              match = re.search(pattern, log, re.S)
+              if match is None:
+                  assert qualified + " does not depend on any axioms" in log, (name, log)
                   continue
-              match = re.search(r"depends on axioms: \[([^]]*)\]", line)
-              assert match is not None, (name, line)
               used = {a.strip() for a in match.group(1).split(",")}
               assert used <= {"propext", "Classical.choice", "Quot.sound"}, (name, used)
           print("PASS: exact-head Lean, six audited theorems, standard axioms only")
