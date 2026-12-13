@@ -201,6 +201,181 @@ theorem fresh_class_increases_projection (F : Finset ℕ) (p : ℕ)
 #print axioms fresh_class_of_budget
 #print axioms fresh_class_increases_projection
 
+
+/-! ## Complete finite local saturation dichotomy at every prime
+
+This is *only* a statement about residue classes, not the existence of
+a single integer satisfying the choices at all primes. The exact
+cardinality bound closes the small-prime as well as large-prime cases. -/
+
+/-- Actual projection modulo the square of a prime. -/
+noncomputable def squareProjection (F : Finset ℕ) (p : ℕ) :
+    Finset (ZMod (p ^ 2)) := by
+  classical
+  exact F.image (fun a : ℕ => (a : ZMod (p ^ 2)))
+
+/-- A legal finite set uses at most one representative of each
+    opposite nonzero pair of residues, for ANY prime (including 2).
+    No nonemptiness, growth, or cutoff assumption is needed. -/
+theorem legal_projection_card_bound (F : Finset ℕ)
+    (hF : SquarefreeSums F) (p : ℕ) (hp : p.Prime) :
+    (squareProjection F p).card ≤ (p ^ 2 - 1) / 2 := by
+  classical
+  haveI : NeZero (p ^ 2) := ⟨pow_ne_zero 2 hp.ne_zero⟩
+  let R : Finset (ZMod (p ^ 2)) := squareProjection F p
+  let N : Finset (ZMod (p ^ 2)) := R.image (fun z => -z)
+  have hzeroR : (0 : ZMod (p ^ 2)) ∉ R := by
+    intro hz
+    obtain ⟨a, ha, haz⟩ := Finset.mem_image.mp hz
+    have hdiag : ∀ a ∈ F, Squarefree (a + a) := by
+      intro b hb
+      exact hF b hb b hb
+    exact (diagonal_prime_square_nonzero F hdiag hp ha) haz
+  have hzeroN : (0 : ZMod (p ^ 2)) ∉ N := by
+    intro hz
+    obtain ⟨z, hzR, hneg⟩ := Finset.mem_image.mp hz
+    have hz0 : z = 0 := neg_eq_zero.mp hneg
+    exact hzeroR (by simpa only [hz0] using hzR)
+  have hdis : Disjoint R N := by
+    apply Finset.disjoint_left.mpr
+    intro z hzR hzN
+    obtain ⟨a, ha, hza⟩ := Finset.mem_image.mp hzR
+    obtain ⟨w, hwR, hzw⟩ := Finset.mem_image.mp hzN
+    obtain ⟨b, hb, hwb⟩ := Finset.mem_image.mp hwR
+    have hab : (a : ZMod (p ^ 2)) = -(b : ZMod (p ^ 2)) := by
+      calc
+        (a : ZMod (p ^ 2)) = z := hza
+        _ = -w := hzw.symm
+        _ = -(b : ZMod (p ^ 2)) := by rw [hwb]
+    exact (legal_no_opposite F hF hp ha hb) hab
+  have hnot : (0 : ZMod (p ^ 2)) ∉ R ∪ N := by
+    simp only [Finset.mem_union, not_or]
+    exact ⟨hzeroR, hzeroN⟩
+  have hnegCard : N.card = R.card := by
+    dsimp [N]
+    exact Finset.card_image_of_injective R neg_injective
+  have hunion : (R ∪ N).card = R.card + N.card :=
+    Finset.card_union_of_disjoint hdis
+  have hin := Finset.card_insert_of_notMem hnot
+  have hle :
+      (insert (0 : ZMod (p ^ 2)) (R ∪ N)).card ≤
+        (Finset.univ : Finset (ZMod (p ^ 2))).card :=
+    Finset.card_le_card (Finset.subset_univ _)
+  have htotal :
+      (Finset.univ : Finset (ZMod (p ^ 2))).card = p ^ 2 := by
+    simp
+  change R.card ≤ (p ^ 2 - 1) / 2
+  omega
+
+/-- For an arbitrary finite set R of prime-square residues,
+    a cardinality budget below the modulus produces one class
+    outside 0, R, and -R. This does not require R to be legal. -/
+theorem fresh_residue_card_budget (p : ℕ) (hp : p.Prime)
+    (R : Finset (ZMod (p ^ 2)))
+    (hbudget : 2 * R.card + 1 < p ^ 2) :
+    ∃ x : ZMod (p ^ 2), x ≠ 0 ∧
+      ∀ z ∈ R, x ≠ z ∧ x ≠ -z := by
+  classical
+  haveI : NeZero (p ^ 2) := ⟨pow_ne_zero 2 hp.ne_zero⟩
+  let N : Finset (ZMod (p ^ 2)) := R.image (fun z => -z)
+  let U : Finset (ZMod (p ^ 2)) := insert 0 (R ∪ N)
+  have hi : U.card ≤ (R ∪ N).card + 1 := Finset.card_insert_le _ _
+  have hu : (R ∪ N).card ≤ R.card + N.card := Finset.card_union_le _ _
+  have hn : N.card ≤ R.card := Finset.card_image_le
+  have hc : U.card ≤ 2 * R.card + 1 := by omega
+  have htotal :
+      (Finset.univ : Finset (ZMod (p ^ 2))).card = p ^ 2 := by
+    simp
+  have hsmall : U.card <
+      (Finset.univ : Finset (ZMod (p ^ 2))).card := by omega
+  obtain ⟨x, _, hxU⟩ :=
+    Finset.exists_mem_notMem_of_card_lt_card hsmall
+  refine ⟨x, ?_, ?_⟩
+  · intro hx0
+    exact hxU (by
+      change x ∈ insert (0 : ZMod (p ^ 2)) (R ∪ N)
+      rw [hx0]
+      exact Finset.mem_insert_self _ _)
+  · intro z hz
+    constructor
+    · intro hx
+      apply hxU
+      change x ∈ insert (0 : ZMod (p ^ 2)) (R ∪ N)
+      rw [hx]
+      exact Finset.mem_insert_of_mem (Finset.mem_union.mpr (Or.inl hz))
+    · intro hx
+      apply hxU
+      change x ∈ insert (0 : ZMod (p ^ 2)) (R ∪ N)
+      rw [hx]
+      exact Finset.mem_insert_of_mem
+        (Finset.mem_union.mpr (Or.inr
+          (Finset.mem_image.mpr ⟨z, hz, rfl⟩)))
+
+/-- Complete local saturation step. From ANY actual legal nonempty
+    finite prefix, for EVERY prime square one can pick a residue x
+    which is locally legal and increases the projection to its
+    maximum possible size (or leaves an already saturated projection).
+    This theorem does NOT supply one integer realizing all such choices. -/
+theorem local_saturation_choice (F : Finset ℕ)
+    (hF : SquarefreeSums F) (hne : F.Nonempty)
+    (p : ℕ) (hp : p.Prime) :
+    ∃ x : ZMod (p ^ 2), x ≠ 0 ∧
+      (∀ a ∈ F, x + (a : ZMod (p ^ 2)) ≠ 0) ∧
+      (insert x (squareProjection F p)).card =
+        min ((squareProjection F p).card + 1) ((p ^ 2 - 1) / 2) := by
+  classical
+  let R : Finset (ZMod (p ^ 2)) := squareProjection F p
+  let h : ℕ := (p ^ 2 - 1) / 2
+  have hr : R.card ≤ h := legal_projection_card_bound F hF p hp
+  by_cases hsat : R.card = h
+  · obtain ⟨a0, ha0⟩ := hne
+    let x : ZMod (p ^ 2) := a0
+    have hx0 : x ≠ 0 := by
+      exact diagonal_prime_square_nonzero F
+        (fun a ha => hF a ha a ha) hp ha0
+    have hxR : x ∈ R := Finset.mem_image.mpr ⟨a0, ha0, rfl⟩
+    refine ⟨x, hx0, ?_, ?_⟩
+    · intro a ha hz
+      have hbad : (a0 : ZMod (p ^ 2)) = -(a : ZMod (p ^ 2)) := by
+        calc
+          (a0 : ZMod (p ^ 2)) =
+              (a0 : ZMod (p ^ 2)) + (a : ZMod (p ^ 2)) -
+                (a : ZMod (p ^ 2)) := by simp
+          _ = -(a : ZMod (p ^ 2)) := by
+            change (a0 : ZMod (p ^ 2)) + (a : ZMod (p ^ 2)) = 0 at hz
+            rw [hz]
+            simp
+      exact (legal_no_opposite F hF hp ha0 ha) hbad
+    · have hc := Finset.card_insert_of_mem hxR
+      change (insert x R).card = min (R.card + 1) h
+      rw [hc]
+      omega
+  · have hlt : R.card < h := by omega
+    have hbudget : 2 * R.card + 1 < p ^ 2 := by
+      dsimp [h]
+      omega
+    obtain ⟨x, hx0, hx⟩ := fresh_residue_card_budget p hp R hbudget
+    have hxNotR : x ∉ R := by
+      intro hxR
+      exact (hx x hxR).1 rfl
+    refine ⟨x, hx0, ?_, ?_⟩
+    · intro a ha hz
+      have haR : (a : ZMod (p ^ 2)) ∈ R :=
+        Finset.mem_image.mpr ⟨a, ha, rfl⟩
+      have hbad : x = -(a : ZMod (p ^ 2)) := by
+        calc
+          x = x + (a : ZMod (p ^ 2)) - (a : ZMod (p ^ 2)) := by simp
+          _ = -(a : ZMod (p ^ 2)) := by rw [hz]; simp
+      exact (hx _ haR).2 hbad
+    · have hc := Finset.card_insert_of_notMem hxNotR
+      change (insert x R).card = min (R.card + 1) h
+      rw [hc]
+      omega
+
+#print axioms legal_projection_card_bound
+#print axioms fresh_residue_card_budget
+#print axioms local_saturation_choice
+
 #print axioms member_squarefree
 #print axioms diagonal_prime_square_nonzero
 #print axioms diagonal_implies_admissible
