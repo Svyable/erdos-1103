@@ -463,6 +463,8 @@ substitution enters this argument.
 
 /-- A coprime CRT class encoding an interval of mixed-sum square
 obstructions for a fixed positive coefficient c. -/
+set_option linter.style.haveILetI false
+
 def LinearResidueSquareTrap (c r Q K : ℕ) : Prop :=
   ∀ j : ℕ, 1 ≤ j → j ≤ K →
     ∃ d : ℕ, 1 < d ∧ d*d ∣ Q ∧ d*d ∣ c*r+j
