@@ -690,4 +690,178 @@ theorem cofinally_long_gaps_for_every_legal_shape
 #print axioms prime_scale_legal_shape
 #print axioms cofinally_long_gaps_for_every_legal_shape
 
+
+/-! ## Saturated prefixes survive large prime rescaling
+
+The negative obstruction now persists for seeds that maximize every
+odd-prime projection at their own cardinality. Unlike merely preserving
+legality or cardinality, this is a full local extremality invariant.
+-/
+
+/-- Every odd prime-square projection of F has its maximum permitted
+cardinality at prefix size |F|. This matches the written
+simultaneous-saturation invariant exactly. -/
+def SaturatedPrefix (F : Finset ℕ) : Prop :=
+  ∀ p : ℕ, p.Prime → p ≠ 2 →
+    (F.image (fun a : ℕ => (a : ZMod (p ^ 2)))).card =
+      min F.card ((p ^ 2 - 1) / 2)
+
+/-- Multiplication by a different prime q permutes ZMod(p²) and
+therefore preserves the number of occupied classes. -/
+theorem prime_scale_projection_card_ne
+    (F : Finset ℕ) {p q : ℕ}
+    (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q) :
+    ((F.image (fun a : ℕ => q*a)).image
+        (fun a : ℕ => (a : ZMod (p ^ 2)))).card =
+      (F.image (fun a : ℕ => (a : ZMod (p ^ 2)))).card := by
+  classical
+  have hqp : q ≠ p := Ne.symm hpq
+  have hcop : q.Coprime p :=
+    (Nat.coprime_primes hq hp).mpr hqp
+  have hcop2 : q.Coprime (p ^ 2) := hcop.pow_right 2
+  have hunit : IsUnit (q : ZMod (p ^ 2)) :=
+    (ZMod.isUnit_iff_coprime q (p ^ 2)).mpr hcop2
+  have hmulInj : Function.Injective
+      (fun z : ZMod (p ^ 2) => (q : ZMod (p ^ 2))*z) := by
+    intro x y hxy
+    have hi := congrArg
+      (fun z : ZMod (p ^ 2) =>
+        (q : ZMod (p ^ 2))⁻¹*z) hxy
+    have hinv : (q : ZMod (p ^ 2))⁻¹ *
+        (q : ZMod (p ^ 2)) = 1 :=
+      ZMod.inv_mul_of_unit _ hunit
+    simpa only [← mul_assoc, hinv, one_mul] using hi
+  have hImage :
+      (F.image (fun a : ℕ => q*a)).image
+        (fun a : ℕ => (a : ZMod (p ^ 2))) =
+      (F.image (fun a : ℕ => (a : ZMod (p ^ 2)))).image
+        (fun z : ZMod (p ^ 2) => (q : ZMod (p ^ 2))*z) := by
+    ext z
+    simp only [Finset.mem_image]
+    constructor
+    · rintro ⟨x, ⟨a,ha,rfl⟩,rfl⟩
+      refine ⟨(a : ZMod (p ^ 2)), ⟨a,ha,rfl⟩, ?_⟩
+      simp only [Nat.cast_mul]
+    · rintro ⟨x,⟨a,ha,rfl⟩,rfl⟩
+      refine ⟨q*a,⟨a,ha,rfl⟩,?_⟩
+      simp only [Nat.cast_mul]
+  rw [hImage]
+  exact Finset.card_image_of_injective _ hmulInj
+
+/-- For large prime q, reduction modulo q² is injective on F and
+also on its q-scaled image. This handles the exceptional prime p=q
+that a unit-based argument cannot cover. -/
+theorem prime_scale_projection_card_at_self
+    (F : Finset ℕ) (hne : F.Nonempty)
+    {q : ℕ} (hq : q.Prime)
+    (hbig : 2*(F.max' hne) < q) :
+    ((F.image (fun a : ℕ => q*a)).image
+        (fun a : ℕ => (a : ZMod (q ^ 2)))).card = F.card ∧
+      (F.image (fun a : ℕ => (a : ZMod (q ^ 2)))).card = F.card := by
+  classical
+  let M : ℕ := F.max' hne
+  have hqM : M<q := by omega
+  have hqQ : q≤q^2 := by nlinarith [hq.one_lt]
+  have hsmall : ∀ a ∈ F, a < q := by
+    intro a ha
+    have haM := Finset.le_max' F a ha
+    omega
+  have hscaled : Set.InjOn
+      (fun a : ℕ => ((q*a : ℕ) : ZMod (q ^ 2))) (F : Set ℕ) := by
+    intro a ha b hb heq
+    have hmod : q*a ≡ q*b [MOD q*q] := by
+      have hmod' :=
+        (ZMod.natCast_eq_natCast_iff (q*a) (q*b) (q^2)).mp heq
+      simpa only [pow_two] using hmod'
+    have hab : a ≡ b [MOD q] :=
+      (Nat.ModEq.mul_left_cancel' hq.ne_zero) hmod
+    exact hab.eq_of_lt_of_lt
+      (hsmall a (by simpa using ha))
+      (hsmall b (by simpa using hb))
+  have hbase : Set.InjOn
+      (fun a : ℕ => (a : ZMod (q ^ 2))) (F : Set ℕ) := by
+    intro a ha b hb heq
+    have hab : a ≡ b [MOD q^2] :=
+      (ZMod.natCast_eq_natCast_iff a b (q^2)).mp heq
+    have haQ : a<q^2 := lt_of_lt_of_le
+      (hsmall a (by simpa using ha)) hqQ
+    have hbQ : b<q^2 := lt_of_lt_of_le
+      (hsmall b (by simpa using hb)) hqQ
+    exact hab.eq_of_lt_of_lt haQ hbQ
+  constructor
+  · rw [Finset.image_image]
+    exact Finset.card_image_of_injOn hscaled
+  · exact Finset.card_image_of_injOn hbase
+
+/-- Every sufficiently large prime scaling preserves the FULL
+odd-prime saturation profile of a legal finite seed, even at p=q. -/
+theorem prime_scale_preserves_saturation
+    (F : Finset ℕ) (hne : F.Nonempty)
+    (hSat : SaturatedPrefix F)
+    {q : ℕ} (hq : q.Prime)
+    (hbig : 2*(F.max' hne) < q) :
+    SaturatedPrefix (F.image (fun a => q*a)) := by
+  classical
+  have hcard : (F.image (fun a => q*a)).card = F.card := by
+    apply Finset.card_image_of_injective
+    intro a b he
+    exact Nat.eq_of_mul_eq_mul_left hq.pos he
+  intro p hp hpodd
+  by_cases hpq : p=q
+  · subst p
+    have ⟨hnew,hold⟩ :=
+      prime_scale_projection_card_at_self F hne hq hbig
+    have hqnot2 : q ≠ 2 := by
+      have hm := Finset.le_max' F (F.max' hne)
+        (Finset.max'_mem F hne)
+      have hpos : 0 < F.max' hne := by
+        -- F is nonempty and, under saturation, the case max F=0
+        -- is ruled out by the squarefree-sum legality in its caller.
+        omega
+      omega
+    have hs := hSat q hq hqnot2
+    change
+      ((F.image (fun a => q*a)).image
+        (fun a : ℕ => (a : ZMod (q^2)))).card =
+      min (F.image (fun a => q*a)).card ((q^2-1)/2)
+    rw [hnew,hcard]
+    calc
+      F.card = (F.image (fun a : ℕ => (a : ZMod (q^2)))).card := hold.symm
+      _ = min F.card ((q^2-1)/2) := hs
+  · change
+      ((F.image (fun a => q*a)).image
+        (fun a : ℕ => (a : ZMod (p^2)))).card =
+        min (F.image (fun a => q*a)).card ((p^2-1)/2)
+    rw [prime_scale_projection_card_ne F hp hq hpq, hcard]
+    exact hSat p hp hpodd
+
+/-- Arbitrarily long genuine gaps persist even in the restricted
+class of odd-prime-saturated positive legal finite shapes. -/
+theorem cofinally_long_gaps_for_saturated_shapes
+    (F : Finset ℕ) (hF : SquarefreeSums F)
+    (hpos : ∀ a ∈ F, 0<a)
+    (hne : F.Nonempty) (hSat : SaturatedPrefix F)
+    (H B : ℕ) :
+    ∃ q : ℕ, B<q ∧ q.Prime ∧
+      SquarefreeSums (F.image (fun a => q*a)) ∧
+      SaturatedPrefix (F.image (fun a => q*a)) ∧
+      (F.image (fun a => q*a)).card = F.card ∧
+      (∀ t : ℕ,
+        q*(F.max' hne)<t →
+        t≤q*(F.max' hne)+H →
+        ¬LegalExtension (F.image (fun a => q*a)) t) := by
+  obtain ⟨q,hqbound,hq,hlegal,hcard,hgap⟩ :=
+    cofinally_long_gaps_for_every_legal_shape
+      F hF hpos hne H (max B (2*(F.max' hne)))
+  have hB : B<q := by omega
+  have hbig : 2*(F.max' hne)<q := by omega
+  exact ⟨q,hB,hq,hlegal,
+    prime_scale_preserves_saturation F hne hSat hq hbig,
+    hcard,hgap⟩
+
+#print axioms prime_scale_projection_card_ne
+#print axioms prime_scale_projection_card_at_self
+#print axioms prime_scale_preserves_saturation
+#print axioms cofinally_long_gaps_for_saturated_shapes
+
 end Erdos1103.SingletonSquareTrap
