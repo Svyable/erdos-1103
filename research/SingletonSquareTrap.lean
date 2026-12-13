@@ -821,11 +821,7 @@ theorem prime_scale_preserves_saturation
     calc
       F.card = (F.image (fun a : ℕ => (a : ZMod (q^2)))).card := hold.symm
       _ = min F.card ((q^2-1)/2) := hs
-  · change
-      ((F.image (fun a => q*a)).image
-        (fun a : ℕ => (a : ZMod (p^2)))).card =
-        min (F.image (fun a => q*a)).card ((p^2-1)/2)
-    rw [prime_scale_projection_card_ne F hp hq hpq, hcard]
+  · rw [prime_scale_projection_card_ne F hp hq hpq, hcard]
     exact hSat p hp hpodd
 
 /-- Arbitrarily long genuine gaps persist even in the restricted
