@@ -50,3 +50,27 @@ File `research/FinitePrimeSquareCRT.lean`, pinned Lean
 two named `#print axioms`, only `propext`,
 `Classical.choice`, `Quot.sound`, no sorry/custom axioms,
 dedicated exact-head CI. Draft PR only; no upstream/Palomar.
+
+## Stronger final form: every wheel-length interval
+
+The exact finite-CRT representative can be reduced modulo the wheel
+without losing its prescribed prime-square classes. Consequently,
+the new theorem `finite_prime_square_crt_every_wheel_window` proves:
+
+    Q(P)=∏_{p∈P}p²,
+    ∀ B, ∃ t, B<t≤B+Q(P),
+      ∀p∈P, (t : ZMod(p²))=r(p).
+
+This is **strictly stronger** than the earlier bound
+`t≤Q(P)*(B+2)`: there is a compatible integer in **every**
+consecutive interval of length Q(P), independent of endpoint B.
+
+The proof first obtains an actual CRT integer t>B, sets
+`d=t-(B+1)`, and takes `t'=B+1+(d % Q)`.
+Because `d % Q<Q`, the new integer lies in `(B,B+Q]`.
+The identity `d % Q ≡ d (mod Q)` transfers all exact
+prime-square conditions from t to t'.
+
+This still concerns **only the finite wheel**. The global
+squarefree tail (all primes not in P) remains unproved. The
+new theorem adds one more standard-axiom audit, for a total of 3.
