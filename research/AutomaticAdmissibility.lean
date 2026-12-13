@@ -139,6 +139,7 @@ theorem fresh_class_of_budget (F : Finset ℕ) (p : ℕ)
       (∀ a ∈ F, x ≠ (a : ZMod (p ^ 2)) ∧
                   x ≠ -(a : ZMod (p ^ 2))) := by
   classical
+  letI : NeZero (p ^ 2) := ⟨pow_ne_zero 2 hp.ne_zero⟩
   have hsmall : (forbiddenSquareClasses F p).card <
       (Finset.univ : Finset (ZMod (p ^ 2))).card := by
     have hc := forbiddenSquareClasses_card_le F p
@@ -194,7 +195,7 @@ theorem fresh_class_increases_projection (F : Finset ℕ) (p : ℕ)
       intro hmem
       obtain ⟨a, ha, heq⟩ := Finset.mem_image.mp hmem
       exact (hx a ha).1 heq.symm
-    exact Finset.card_insert_of_not_mem hnot
+    exact Finset.card_insert_of_notMem hnot
 
 #print axioms forbiddenSquareClasses_card_le
 #print axioms fresh_class_of_budget
