@@ -46,7 +46,9 @@ theorem diagonal_prime_square_nonzero (F : Finset ℕ)
   have hpdiv : p ^ 2 ∣ a :=
     (ZMod.natCast_eq_zero_iff a (p ^ 2)).mp hz
   have hpdiv2 : p ^ 2 ∣ a + a := dvd_add hpdiv hpdiv
-  exact (Nat.squarefree_iff_prime_squarefree.mp (hdiag a ha) p hp) hpdiv2
+  have hpdivsq : p * p ∣ a + a := by
+    simpa only [pow_two] using hpdiv2
+  exact (Nat.squarefree_iff_prime_squarefree.mp (hdiag a ha) p hp) hpdivsq
 
 /-- Key lemma: diagonals alone provide ONE COMMON unused residue
     class at EVERY prime square, namely zero. The witness is explicit. -/
@@ -78,7 +80,9 @@ theorem legal_no_opposite (F : Finset ℕ)
     simp
   have hpdiv : p ^ 2 ∣ a + b :=
     (ZMod.natCast_eq_zero_iff (a + b) (p ^ 2)).mp hz
-  exact (Nat.squarefree_iff_prime_squarefree.mp (hF a ha b hb) p hp) hpdiv
+  have hpdivsq : p * p ∣ a + b := by
+    simpa only [pow_two] using hpdiv
+  exact (Nat.squarefree_iff_prime_squarefree.mp (hF a ha b hb) p hp) hpdivsq
 
 /-- Every actual extension remains admissible without any
     preservation hypothesis or a separate CRT argument. -/
