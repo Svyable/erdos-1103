@@ -100,6 +100,49 @@ theorem finite_prime_square_crt
     haveI : NeZero (p ^ 2) := ⟨pow_ne_zero 2 (hP p hp).ne_zero⟩
     exact hcast.trans (ZMod.natCast_zmod_val (r p))
 
+
+/-- A genuinely endpoint-independent **finite-wheel** gap, stronger
+than the coarse Q*(B+2) bound: every interval of Q consecutive
+integers contains one representative of every prescribed compatible
+prime-square CRT class. Q retains the full wheel product, so this
+does NOT contradict the global all-prime CRT/Dirichlet obstruction. -/
+theorem finite_prime_square_crt_every_wheel_window
+    (P : Finset ℕ) (hP : ∀ p ∈ P, p.Prime)
+    (r : (p : ℕ) → ZMod (p ^ 2)) (B : ℕ) :
+    ∃ t : ℕ, B < t ∧
+      t ≤ B + (∏ p ∈ P, p ^ 2) ∧
+      ∀ p ∈ P, (t : ZMod (p ^ 2)) = r p := by
+  classical
+  obtain ⟨t,htB,_,htP⟩ := finite_prime_square_crt P hP r B
+  let Q : ℕ := ∏ p ∈ P, p ^ 2
+  have hQpos : 0<Q := by
+    dsimp [Q]
+    exact Finset.prod_pos (fun p hp => pow_pos (hP p hp).pos 2)
+  let d : ℕ := t-(B+1)
+  have hdEq : t=B+1+d := by dsimp [d]; omega
+  let t' : ℕ := B+1+d%Q
+  have hnear : B<t' ∧ t'≤B+Q := by
+    have hdlt : d%Q<Q := Nat.mod_lt d hQpos
+    dsimp [t']
+    omega
+  have hmodQ : t' ≡ t [MOD Q] := by
+    have hh : d%Q ≡ d [MOD Q] := Nat.ModEq.mod_modEq d Q
+    have hsum : B+1+d%Q ≡ B+1+d [MOD Q] :=
+      hh.add_left (B+1)
+    simpa only [t', hdEq] using hsum
+  refine ⟨t',hnear.1,?_,?_⟩
+  · simpa only [Q] using hnear.2
+  · intro p hp
+    have hpdiv : p ^ 2 ∣ Q := by
+      dsimp [Q]
+      exact Finset.dvd_prod_of_mem (fun p => p ^ 2) hp
+    have hmodP : t' ≡ t [MOD p ^ 2] := hmodQ.of_dvd hpdiv
+    have heq : (t' : ZMod (p ^ 2)) = (t : ZMod (p ^ 2)) :=
+      (ZMod.natCast_eq_natCast_iff t' t (p ^ 2)).mpr hmodP
+    exact heq.trans (htP p hp)
+
+#print axioms finite_prime_square_crt_every_wheel_window
+
 #print axioms pairwise_prime_square_coprime
 #print axioms finite_prime_square_crt
 
