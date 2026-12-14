@@ -379,7 +379,7 @@ theorem outside_square_tail_global_finite_bound
     (ht₀ : 0 < t₀)
     (hQ : Q = ∏ q ∈ P, q ^ 2)
     (hU : 2*(t₀+n*Q)+M ≤ U) :
-    outsideAllPrimeBadIndices F P Q t₀ n.card ≤
+    (outsideAllPrimeBadIndices F P Q t₀ n).card ≤
       ∑ p ∈ outsidePrimesUpTo P U,
         (F.card+1)*(n/(p*p)+1) := by
   have hsub := outside_tail_reduces_to_finite_cutoff
