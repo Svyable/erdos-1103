@@ -1,3 +1,4 @@
+import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Data.Nat.Sqrt
 import Mathlib.Tactic
 
@@ -52,7 +53,7 @@ theorem explicit_window_numeric_strict
   have hKV : 1 ≤ K*K*V := by
     calc
       1 = 1*1*1 := by norm_num
-      _ ≤ K*K*V := by gcongr
+      _ ≤ K*K*V := by gcongr <;> omega
   have hn256 : 256 ≤ n := by
     calc
       256 = 256*1 := by simp
@@ -99,8 +100,8 @@ theorem explicit_window_numeric_strict
             mul_le_mul_of_nonneg_left hSQreal (by positivity)
       _ = (n : ℝ)/8 := by
         rw [hn]
-        push_cast
         dsimp [V]
+        push_cast
         ring
   have hquarter :
       (K : ℝ) * ((n : ℝ)*2/(((16*K : ℕ) : ℝ)+1) +
