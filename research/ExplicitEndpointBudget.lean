@@ -27,7 +27,7 @@ theorem finite_cutoff_card_le_sqrt
     intro p hp
     exact Finset.mem_Icc.mpr (hR p hp)
   have hc := Finset.card_le_card hsub
-  simp only [Finset.card_Icc] at hc
+  simp only [Nat.card_Icc] at hc
   omega
 
 /-- An explicit window length 256 K²(B+M+Q+1) absorbs both
