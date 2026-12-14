@@ -79,11 +79,15 @@ theorem finite_division_square_with_rounding
       ((∑ p ∈ R, (k+1)*(n/(p*p)+1) : ℕ) : ℝ) =
         (k+1 : ℝ) * ((∑ p ∈ R, ((n/(p*p):ℕ) : ℝ)) + R.card) := by
     simp only [Nat.cast_sum, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
-    rw [Finset.mul_sum, Finset.sum_add_distrib]
-    simp only [Finset.sum_const, nsmul_eq_mul, mul_one]
+    simp_rw [mul_add]
+    rw [Finset.sum_add_distrib, ← Finset.mul_sum]
+    simp only [mul_one, Finset.sum_const, nsmul_eq_mul]
     ring
   rw [hcast]
-  gcongr
+  simpa only [Nat.cast_add, Nat.cast_one] using
+    mul_le_mul_of_nonneg_left
+      (add_le_add_right hdiv (R.card : ℝ))
+      (by positivity : 0 ≤ (k : ℝ) + 1)
 
 #print axioms finite_reciprocal_square_tail
 #print axioms finite_division_square_tail
