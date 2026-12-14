@@ -129,8 +129,11 @@ theorem unconditional_coarse_extension
           (R.card : ℝ)) ≤
         (K : ℝ) * ((n : ℝ) * ((2 : ℝ) / (y+1)) +
           (Nat.sqrt U : ℝ))
-      exact mul_le_mul_of_nonneg_left
-        (add_le_add_left hcardReal _)
+      have hinner :
+          (n : ℝ) * ((2 : ℝ) / (y+1)) + (R.card : ℝ) ≤
+            (n : ℝ) * ((2 : ℝ) / (y+1)) + (Nat.sqrt U : ℝ) := by
+        linarith only [hcardReal]
+      exact mul_le_mul_of_nonneg_left hinner
         (by positivity)
     have hreal :
         (((∑ p ∈ R, (F.card + 1) * (n / (p*p) + 1) : ℕ) : ℝ)
@@ -144,6 +147,7 @@ theorem unconditional_coarse_extension
         _ < (n : ℝ) := hnumNorm
     exact_mod_cast hreal
   obtain ⟨a₀,ha₀⟩ := hne
+  have hneAgain : F.Nonempty := ⟨a₀,ha₀⟩
   let r : (p : ℕ) → ZMod (p ^ 2) :=
     fun p => (a₀ : ZMod (p ^ 2))
   have hlocal : ∀ p ∈ P,
@@ -171,9 +175,13 @@ theorem unconditional_coarse_extension
           (Erdos1103.PrimeSquareProgression.outsideAllPrimeBadIndices F P Q t₀ n).card := by
       rfl
     rw [hbadEq]
-    exact hglobal.trans (by simpa only [R] using hsum)
+    have hsumR :
+        (∑ p ∈ Erdos1103.PrimeSquareProgression.outsidePrimesUpTo P U,
+          (F.card + 1) * (n / (p*p) + 1)) < n := by
+      simpa only [R] using hsum
+    exact lt_of_le_of_lt hglobal hsumR
   exact Erdos1103.FinitePrimeSquareCRT.legal_extension_of_outside_square_budget
-    F hF hne P hP r B n hB hlocal
+    F hF hneAgain P hP r B n hB hlocal
       (by simpa only [Q] using hbudget)
 
 #print axioms member_gives_locally_legal_residue
