@@ -59,7 +59,7 @@ theorem affine_obstruction_count_le
       rw [← Nat.count_eq_card_filter_range]
       exact Nat.count_modEq_card (b := n) (r := m) hm i₀
     change S.card ≤ n/m+1
-    omega
+    split_ifs at hcount <;> omega
   · have hzero : S = ∅ := by
       simpa only [Finset.not_nonempty_iff_eq_empty] using hS
     change S.card ≤ n/m+1
@@ -92,7 +92,7 @@ theorem finite_affine_family_obstruction_count_le
           apply Finset.sum_le_sum
           intro a ha
           exact affine_obstruction_count_le c m a n hm hcop
-    _ = A.card*(n/m+1) := by simp [mul_comm]
+    _ = A.card*(n/m+1) := by simp
 
 /-- A real square-prime modulus outside the wheel gives the
 same one-class estimate for a single mixed sum t₀+iQ+a. -/
