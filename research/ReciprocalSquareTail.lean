@@ -84,10 +84,13 @@ theorem finite_division_square_with_rounding
     simp only [mul_one, Finset.sum_const, nsmul_eq_mul]
     ring
   rw [hcast]
-  simpa only [Nat.cast_add, Nat.cast_one] using
-    mul_le_mul_of_nonneg_left
-      (add_le_add_right hdiv (R.card : ℝ))
-      (by positivity : 0 ≤ (k : ℝ) + 1)
+  have hle :
+      (∑ p ∈ R, ((n/(p*p):ℕ) : ℝ)) + (R.card : ℝ)
+        ≤ (n : ℝ) * ((2 : ℝ)/(y+1)) + (R.card : ℝ) := by
+    linarith only [hdiv]
+  have hmul := mul_le_mul_of_nonneg_left hle
+    (by positivity : 0 ≤ (k : ℝ) + 1)
+  simpa only [Nat.cast_add, Nat.cast_one] using hmul
 
 #print axioms finite_reciprocal_square_tail
 #print axioms finite_division_square_tail
