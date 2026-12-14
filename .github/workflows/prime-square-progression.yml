@@ -28,7 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          lake exe cache get Mathlib.Data.Int.CardIntervalMod Mathlib.Data.Nat.ModEq Mathlib.Data.Finset.Card Mathlib.Tactic
+          lake exe cache get Mathlib.Algebra.BigOperators.Associated Mathlib.Data.Int.CardIntervalMod Mathlib.Data.Nat.ModEq Mathlib.Data.Finset.Card Mathlib.Tactic
           lake env lean -DwarningAsError=true research/PrimeSquareProgression.lean | tee progression-audit.log
           python3 research/check_prime_square_progression.py
           python3 -O research/check_prime_square_progression.py
@@ -43,8 +43,11 @@ jobs:
               "affine_obstruction_count_le",
               "finite_affine_family_obstruction_count_le",
               "prime_square_mixed_hits_le",
+              "outside_prime_not_dvd_wheel",
+              "prime_square_diagonal_hits_le",
+              "outside_prime_all_sum_hits_le",
           }
-          assert len(names)==4 and set(names)==expected, names
+          assert len(names)==7 and set(names)==expected, names
           assert "sorryAx" not in out and "error:" not in out,out
           for name in names:
               q="'Erdos1103.PrimeSquareProgression."+name+"'"
