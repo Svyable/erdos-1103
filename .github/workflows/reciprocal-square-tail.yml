@@ -1,0 +1,51 @@
+name: Erdős 1103 reciprocal-square tail estimate
+on:
+  pull_request:
+    paths:
+      - 'research/ReciprocalSquareTail.lean'
+      - 'research/RECIPROCAL-SQUARE-TAIL.md'
+      - '.github/workflows/reciprocal-square-tail.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-head:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Kernel and exact axiom audit
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          lake exe cache get Mathlib.Analysis.PSeries Mathlib.Data.Nat.Cast.Order.Field Mathlib.Tactic
+          lake env lean -DwarningAsError=true research/ReciprocalSquareTail.lean | tee /tmp/reciprocal-audit.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          s=Path('research/ReciprocalSquareTail.lean').read_text()
+          out=Path('/tmp/reciprocal-audit.log').read_text()
+          names=re.findall(r'(?m)^#print axioms ([A-Za-z0-9_]+)$',s)
+          expected=['finite_reciprocal_square_tail',
+                    'finite_division_square_tail',
+                    'finite_division_square_with_rounding']
+          assert names==expected,names
+          assert 'sorryAx' not in out and 'error:' not in out,out
+          for name in names:
+              q="'Erdos1103.ReciprocalSquareTail."+name+"'"
+              m=re.search(re.escape(q)+r'\s+depends on axioms: \[([^]]*)\]',out,re.S)
+              if m:
+                  assert {x.strip() for x in m[1].split(',')} <= {'propext','Classical.choice','Quot.sound'},name
+              else:
+                  assert q+' does not depend on any axioms' in out,name
+          print('PASS exact-head reciprocal-square and full rounding budget:',len(names))
+          PY
