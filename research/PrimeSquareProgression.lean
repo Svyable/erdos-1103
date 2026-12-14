@@ -1,3 +1,4 @@
+import Mathlib.Data.Nat.Sqrt
 import Mathlib.Algebra.BigOperators.Associated
 import Mathlib.Data.Int.CardIntervalMod
 import Mathlib.Data.Nat.ModEq
@@ -224,6 +225,166 @@ theorem outside_prime_all_sum_hits_le
     _ ≤ (n/(p*p)+1)+F.card*(n/(p*p)+1) :=
       Nat.add_le_add hdiag hmix
     _ = (F.card+1)*(n/(p*p)+1) := by ring
+
+
+/-! ## Global (finite) aggregation of actual outside prime-square obstructions
+
+The union-bound loss is now an **actual finite sum over outside
+primes**, not a per-prime hypothesis. The next step is to choose a
+cutoff U and prove no prime with p²>U can obstruct positive sums.
+-/
+
+/-- The actual finite set of index failures at a particular prime. -/
+noncomputable def badAtPrime
+    (F : Finset ℕ) (p Q t₀ n : ℕ) : Finset ℕ := by
+  classical
+  exact (Finset.range n).filter (fun i =>
+    p*p ∣ (t₀+i*Q)+(t₀+i*Q) ∨
+    ∃ a ∈ F, p*p ∣ t₀+i*Q+a)
+
+/-- The actual indices failing at at least one prime of a finite
+outside family R. Neither independence nor disjointness is assumed. -/
+noncomputable def badAtFinitePrimes
+    (F R : Finset ℕ) (Q t₀ n : ℕ) : Finset ℕ := by
+  classical
+  exact (Finset.range n).filter (fun i =>
+    ∃ p ∈ R, p*p ∣ (t₀+i*Q)+(t₀+i*Q) ∨
+      ∃ a ∈ F, p*p ∣ t₀+i*Q+a)
+
+/-- Exact global finite prime-square sieve aggregation:
+all collisions among distinct primes and different shifts can
+only REDUCE the union size. The local count is the fully certified
+source-level diagonal-plus-mixed estimate, without an extra premise. -/
+theorem finite_outside_prime_family_hits_le
+    (F P R : Finset ℕ) (hP : ∀ q ∈ P, q.Prime)
+    (hTwo : (2:ℕ) ∈ P)
+    (hR : ∀ p ∈ R, p.Prime ∧ p ∉ P)
+    (Q t₀ n : ℕ) (hQ : Q = ∏ q ∈ P, q ^ 2) :
+    (badAtFinitePrimes F R Q t₀ n).card ≤
+      ∑ p ∈ R, (F.card+1)*(n/(p*p)+1) := by
+  classical
+  let T : ℕ → Finset ℕ := fun p => badAtPrime F p Q t₀ n
+  have hsub :
+      badAtFinitePrimes F R Q t₀ n ⊆ R.biUnion T := by
+    intro i hi
+    obtain ⟨hir,p,hpR,hdiv⟩ := Finset.mem_filter.mp hi
+    exact Finset.mem_biUnion.mpr
+      ⟨p,hpR,Finset.mem_filter.mpr ⟨hir,hdiv⟩⟩
+  calc
+    (badAtFinitePrimes F R Q t₀ n).card ≤ (R.biUnion T).card :=
+      Finset.card_le_card hsub
+    _ ≤ ∑ p ∈ R, (T p).card := Finset.card_biUnion_le
+    _ ≤ ∑ p ∈ R, (F.card+1)*(n/(p*p)+1) := by
+      apply Finset.sum_le_sum
+      intro p hpR
+      obtain ⟨hp,hpout⟩ := hR p hpR
+      exact outside_prime_all_sum_hits_le F P hP hTwo
+        p hp hpout Q t₀ n hQ
+
+/-- An explicit finite outside-prime range from an endpoint U,
+including only primes not in the CRT wheel. -/
+noncomputable def outsidePrimesUpTo
+    (P : Finset ℕ) (U : ℕ) : Finset ℕ := by
+  classical
+  exact (Finset.Icc 2 (Nat.sqrt U)).filter
+    (fun p => p.Prime ∧ p ∉ P)
+
+/-- Membership of the explicit cutoff set means the prime is genuine
+and absent from the source wheel. -/
+theorem outsidePrimesUpTo_prime
+    (P : Finset ℕ) (U p : ℕ)
+    (hp : p ∈ outsidePrimesUpTo P U) :
+    p.Prime ∧ p ∉ P := by
+  classical
+  exact (Finset.mem_filter.mp hp).2
+
+/-- All obstruction primes are below sqrt(U), provided each actual
+candidate is positive and all its potentially nonsquarefree sums
+are at most U. This is the non-asymptotic finite-tail cutoff. -/
+theorem outside_square_obstruction_has_cutoff
+    (F P : Finset ℕ) (M U Q t₀ n : ℕ)
+    (hM : ∀ a ∈ F, a ≤ M)
+    (ht₀ : 0 < t₀)
+    (hU : 2*(t₀+n*Q)+M ≤ U)
+    (i : ℕ) (hi : i < n)
+    (p : ℕ) (hp : p.Prime) (hpout : p ∉ P)
+    (hbad : p*p ∣ (t₀+i*Q)+(t₀+i*Q) ∨
+      ∃ a ∈ F, p*p ∣ t₀+i*Q+a) :
+    p ∈ outsidePrimesUpTo P U := by
+  classical
+  have hti : 0 < t₀+i*Q := by omega
+  have hle : t₀+i*Q ≤ t₀+n*Q := by
+    have hmul : i*Q ≤ n*Q :=
+      Nat.mul_le_mul_right Q (Nat.le_of_lt hi)
+    omega
+  have hpos : 0 < (t₀+i*Q)+(t₀+i*Q) := by omega
+  have hbound : (t₀+i*Q)+(t₀+i*Q) ≤ U := by omega
+  have hpSq : p*p ≤ U := by
+    rcases hbad with hdiag | ⟨a,ha,hmixed⟩
+    · exact (Nat.le_of_dvd hpos hdiag).trans hbound
+    · have hposMix : 0 < t₀+i*Q+a := by omega
+      have hMbound := hM a ha
+      have hMixU : t₀+i*Q+a ≤ U := by omega
+      exact (Nat.le_of_dvd hposMix hmixed).trans hMixU
+  have hpSqrt : p ≤ Nat.sqrt U := by
+    rw [Nat.le_sqrt]
+    simpa only [pow_two] using hpSq
+  apply Finset.mem_filter.mpr
+  constructor
+  · exact Finset.mem_Icc.mpr ⟨hp.two_le,hpSqrt⟩
+  · exact ⟨hp,hpout⟩
+
+/-- With an explicit positive endpoint bound, the ACTUAL all-prime
+outside-tail failure set is contained in a finite union over
+p ≤ sqrt(U); no infinite-prime union is hidden in the theorem. -/
+theorem outside_tail_reduces_to_finite_cutoff
+    (F P : Finset ℕ) (M U Q t₀ n : ℕ)
+    (hM : ∀ a ∈ F, a ≤ M)
+    (ht₀ : 0 < t₀)
+    (hU : 2*(t₀+n*Q)+M ≤ U) :
+    ((Finset.range n).filter (fun i =>
+      ∃ p : ℕ, p.Prime ∧ p ∉ P ∧
+        (p*p ∣ (t₀+i*Q)+(t₀+i*Q) ∨
+         ∃ a ∈ F, p*p ∣ t₀+i*Q+a))) ⊆
+    badAtFinitePrimes F (outsidePrimesUpTo P U) Q t₀ n := by
+  classical
+  intro i hi
+  obtain ⟨hir,p,hp,hpout,hbad⟩ := Finset.mem_filter.mp hi
+  apply Finset.mem_filter.mpr
+  refine ⟨hir,p,?_,hbad⟩
+  exact outside_square_obstruction_has_cutoff
+    F P M U Q t₀ n hM ht₀ hU i
+    (Finset.mem_range.mp hir) p hp hpout hbad
+
+/-- The actual global tail is bounded by a finite, explicit
+prime-square sum with no analytic assumptions. The *sole* remaining
+numerical wall is making that sum < n uniformly in the endpoint. -/
+theorem outside_square_tail_global_finite_bound
+    (F P : Finset ℕ) (hP : ∀ q ∈ P, q.Prime)
+    (hTwo : (2:ℕ) ∈ P)
+    (M U Q t₀ n : ℕ)
+    (hM : ∀ a ∈ F, a ≤ M)
+    (ht₀ : 0 < t₀)
+    (hQ : Q = ∏ q ∈ P, q ^ 2)
+    (hU : 2*(t₀+n*Q)+M ≤ U) :
+    ((Finset.range n).filter (fun i =>
+      ∃ p : ℕ, p.Prime ∧ p ∉ P ∧
+        (p*p ∣ (t₀+i*Q)+(t₀+i*Q) ∨
+         ∃ a ∈ F, p*p ∣ t₀+i*Q+a))).card ≤
+      ∑ p ∈ outsidePrimesUpTo P U,
+        (F.card+1)*(n/(p*p)+1) := by
+  have hsub := outside_tail_reduces_to_finite_cutoff
+    F P M U Q t₀ n hM ht₀ hU
+  have hc := Finset.card_le_card hsub
+  exact hc.trans (finite_outside_prime_family_hits_le
+    F P (outsidePrimesUpTo P U) hP hTwo
+    (fun p hp => outsidePrimesUpTo_prime P U p hp) Q t₀ n hQ)
+
+#print axioms finite_outside_prime_family_hits_le
+#print axioms outsidePrimesUpTo_prime
+#print axioms outside_square_obstruction_has_cutoff
+#print axioms outside_tail_reduces_to_finite_cutoff
+#print axioms outside_square_tail_global_finite_bound
 
 #print axioms outside_prime_not_dvd_wheel
 #print axioms prime_square_diagonal_hits_le
