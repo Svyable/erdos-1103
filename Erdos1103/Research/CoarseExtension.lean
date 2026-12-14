@@ -9,17 +9,13 @@ set_option autoImplicit false
 
 namespace Erdos1103.CoarseExtension
 
-private alias CRT := Erdos1103.FinitePrimeSquareCRT
-private alias Global := Erdos1103.PrimeSquareProgression
-private alias Recip := Erdos1103.ReciprocalSquareTail
-private alias Num := Erdos1103.ExplicitEndpointBudget
 
 /-- Every old member of a legal prefix specifies a locally admissible
     extension residue modulo EVERY prime square, including the diagonal
     test. This uses squarefree old mixed sums, never arbitrary
     independent local choices. -/
 theorem member_gives_locally_legal_residue
-    (F : Finset ℕ) (hF : CRT.SquarefreeSums F)
+    (F : Finset ℕ) (hF : Erdos1103.FinitePrimeSquareCRT.SquarefreeSums F)
     {a₀ : ℕ} (ha₀ : a₀ ∈ F) {p : ℕ} (hp : p.Prime) :
     ((a₀ : ZMod (p ^ 2)) + (a₀ : ZMod (p ^ 2)) ≠ 0) ∧
       (∀ a ∈ F,
@@ -46,7 +42,7 @@ theorem member_gives_locally_legal_residue
     The factor 256 handles the exact one-per-prime rounding losses,
     so no short-window input is assumed. -/
 theorem unconditional_coarse_extension
-    (F : Finset ℕ) (hF : CRT.SquarefreeSums F)
+    (F : Finset ℕ) (hF : Erdos1103.FinitePrimeSquareCRT.SquarefreeSums F)
     (hne : F.Nonempty) (B : ℕ)
     (hB : F.max' hne ≤ B) :
     let K : ℕ := F.card + 1
@@ -54,7 +50,7 @@ theorem unconditional_coarse_extension
     let Q : ℕ := ∏ p ∈ P, p ^ 2
     let n : ℕ := 256 * K * K * (B + F.max' hne + Q + 1)
     ∃ t : ℕ, B < t ∧ t ≤ B + n * Q ∧
-      CRT.LegalExtension F t := by
+      Erdos1103.FinitePrimeSquareCRT.LegalExtension F t := by
   classical
   let K : ℕ := F.card + 1
   let y : ℕ := 16 * K
@@ -64,7 +60,7 @@ theorem unconditional_coarse_extension
   let n : ℕ := 256 * K * K * (B + M + Q + 1)
   let U : ℕ := 2 * (B + (n + 1) * Q) + M
   change ∃ t : ℕ, B < t ∧ t ≤ B + n * Q ∧
-    CRT.LegalExtension F t
+    Erdos1103.FinitePrimeSquareCRT.LegalExtension F t
   have hK : 0 < K := by dsimp [K]; omega
   have hP : ∀ p ∈ P, p.Prime := by
     intro p hp
@@ -78,7 +74,7 @@ theorem unconditional_coarse_extension
   have hM : ∀ a ∈ F, a ≤ M := by
     intro a ha
     exact Finset.le_max' F a ha
-  let R : Finset ℕ := Global.outsidePrimesUpTo P U
+  let R : Finset ℕ := Erdos1103.PrimeSquareProgression.outsidePrimesUpTo P U
   have hR : ∀ p ∈ R, y < p ∧ p ≤ Nat.sqrt U := by
     intro p hpR
     have hpR' := Finset.mem_filter.mp hpR
@@ -93,7 +89,7 @@ theorem unconditional_coarse_extension
         ⟨Finset.mem_Icc.mpr ⟨hp.two_le, hpy'⟩,hp⟩
     exact ⟨hpy, hinterval.2⟩
   have hcardR : R.card ≤ Nat.sqrt U :=
-    Num.finite_cutoff_card_le_sqrt R U (by
+    Erdos1103.ExplicitEndpointBudget.finite_cutoff_card_le_sqrt R U (by
       intro p hpR
       have hi := (Finset.mem_Icc.mp (Finset.mem_filter.mp hpR).1)
       exact hi)
@@ -103,7 +99,7 @@ theorem unconditional_coarse_extension
       (K : ℝ) *
         ((n : ℝ) * 2 / (((16 * K : ℕ) : ℝ) + 1) +
           (Nat.sqrt U : ℝ)) < (n : ℝ) := by
-    apply Num.explicit_window_numeric_strict K B M Q U n hK
+    apply Erdos1103.ExplicitEndpointBudget.explicit_window_numeric_strict K B M Q U n hK
     · rfl
     · exact le_rfl
   have hnumNorm :
@@ -121,7 +117,7 @@ theorem unconditional_coarse_extension
       _ < (n : ℝ) := hnum
   have hsum : (∑ p ∈ R, (F.card + 1) * (n / (p*p) + 1)) < n := by
     have htail :=
-      Recip.finite_division_square_with_rounding
+      Erdos1103.ReciprocalSquareTail.finite_division_square_with_rounding
         R F.card n y (Nat.sqrt U) hR
     have hmid :
         (((F.card + 1 : ℕ) : ℝ) *
@@ -158,7 +154,7 @@ theorem unconditional_coarse_extension
   have hbudget : ∀ t₀ : ℕ, B < t₀ →
       t₀ ≤ B + Q →
       (∀ p ∈ P, (t₀ : ZMod (p ^ 2)) = r p) →
-      CRT.outsideSquareBadCount F P t₀ Q n < n := by
+      Erdos1103.FinitePrimeSquareCRT.outsideSquareBadCount F P t₀ Q n < n := by
     intro t₀ ht₀ ht₀bound _
     have hu : 2 * (t₀ + n * Q) + M ≤ U := by
       have ht : t₀ + n*Q ≤ B+(n+1)*Q := by
@@ -168,15 +164,15 @@ theorem unconditional_coarse_extension
           _ = B+(n+1)*Q := by ring
       dsimp [U]
       omega
-    have hglobal := Global.outside_square_tail_global_finite_bound
+    have hglobal := Erdos1103.PrimeSquareProgression.outside_square_tail_global_finite_bound
       F P hP hTwo M U Q t₀ n hM (by omega) (by rfl) hu
     have hbadEq :
-        CRT.outsideSquareBadCount F P t₀ Q n =
-          (Global.outsideAllPrimeBadIndices F P Q t₀ n).card := by
+        Erdos1103.FinitePrimeSquareCRT.outsideSquareBadCount F P t₀ Q n =
+          (Erdos1103.PrimeSquareProgression.outsideAllPrimeBadIndices F P Q t₀ n).card := by
       rfl
     rw [hbadEq]
     exact hglobal.trans (by simpa only [R] using hsum)
-  exact CRT.legal_extension_of_outside_square_budget
+  exact Erdos1103.FinitePrimeSquareCRT.legal_extension_of_outside_square_budget
     F hF hne P hP r B n hB hlocal
       (by simpa only [Q] using hbudget)
 
