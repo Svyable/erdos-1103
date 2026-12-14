@@ -334,6 +334,17 @@ theorem outside_square_obstruction_has_cutoff
   · exact Finset.mem_Icc.mpr ⟨hp.two_le,hpSqrt⟩
   · exact ⟨hp,hpout⟩
 
+/-- A finite index set defined by an existential over all primes.
+    It must be declared noncomputable so theorem signatures do not
+    demand an algorithm deciding arbitrary prime existence. -/
+noncomputable def outsideAllPrimeBadIndices
+    (F P : Finset ℕ) (Q t₀ n : ℕ) : Finset ℕ := by
+  classical
+  exact (Finset.range n).filter (fun i =>
+    ∃ p : ℕ, p.Prime ∧ p ∉ P ∧
+      (p*p ∣ (t₀+i*Q)+(t₀+i*Q) ∨
+       ∃ a ∈ F, p*p ∣ t₀+i*Q+a))
+
 /-- With an explicit positive endpoint bound, the ACTUAL all-prime
 outside-tail failure set is contained in a finite union over
 p ≤ sqrt(U); no infinite-prime union is hidden in the theorem. -/
@@ -342,13 +353,14 @@ theorem outside_tail_reduces_to_finite_cutoff
     (hM : ∀ a ∈ F, a ≤ M)
     (ht₀ : 0 < t₀)
     (hU : 2*(t₀+n*Q)+M ≤ U) :
-    ((Finset.range n).filter (fun i =>
-      ∃ p : ℕ, p.Prime ∧ p ∉ P ∧
-        (p*p ∣ (t₀+i*Q)+(t₀+i*Q) ∨
-         ∃ a ∈ F, p*p ∣ t₀+i*Q+a))) ⊆
+    outsideAllPrimeBadIndices F P Q t₀ n ⊆
     badAtFinitePrimes F (outsidePrimesUpTo P U) Q t₀ n := by
   classical
   intro i hi
+  change i ∈ (Finset.range n).filter (fun i =>
+    ∃ p : ℕ, p.Prime ∧ p ∉ P ∧
+      (p*p ∣ (t₀+i*Q)+(t₀+i*Q) ∨
+       ∃ a ∈ F, p*p ∣ t₀+i*Q+a)) at hi
   obtain ⟨hir,p,hp,hpout,hbad⟩ := Finset.mem_filter.mp hi
   apply Finset.mem_filter.mpr
   refine ⟨hir,p,?_,hbad⟩
@@ -367,10 +379,7 @@ theorem outside_square_tail_global_finite_bound
     (ht₀ : 0 < t₀)
     (hQ : Q = ∏ q ∈ P, q ^ 2)
     (hU : 2*(t₀+n*Q)+M ≤ U) :
-    ((Finset.range n).filter (fun i =>
-      ∃ p : ℕ, p.Prime ∧ p ∉ P ∧
-        (p*p ∣ (t₀+i*Q)+(t₀+i*Q) ∨
-         ∃ a ∈ F, p*p ∣ t₀+i*Q+a))).card ≤
+    outsideAllPrimeBadIndices F P Q t₀ n.card ≤
       ∑ p ∈ outsidePrimesUpTo P U,
         (F.card+1)*(n/(p*p)+1) := by
   have hsub := outside_tail_reduces_to_finite_cutoff
