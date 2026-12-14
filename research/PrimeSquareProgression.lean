@@ -213,7 +213,7 @@ theorem outside_prime_all_sum_hits_le
         p*p ∣ (t₀+i*Q)+(t₀+i*Q) ∨
         ∃ a ∈ F, p*p ∣ t₀+i*Q+a)) = D ∪ M := by
     ext i
-    simp only [Finset.mem_filter, Finset.mem_union]
+    simp only [D, M, Finset.mem_filter, Finset.mem_union]
     tauto
   calc
     ((Finset.range n).filter (fun i =>
