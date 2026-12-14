@@ -1,0 +1,53 @@
+name: Erdős 1103 unconditional coarse extension exact-head proof
+on:
+  pull_request:
+    paths:
+      - 'Erdos1103/Research/**'
+      - 'research/UNCONDITIONAL-COARSE-EXTENSION.md'
+      - '.github/workflows/unconditional-coarse-extension.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-head:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Verify byte-identical source copies and compile imported proof closure
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          for module in FinitePrimeSquareCRT PrimeSquareProgression ReciprocalSquareTail ExplicitEndpointBudget; do
+            cmp "research/$module.lean" "Erdos1103/Research/$module.lean"
+          done
+          lake exe cache get
+          lake build Erdos1103.Research.CoarseExtension
+          lake env lean -DwarningAsError=true Erdos1103/Research/CoarseExtension.lean | tee /tmp/coarse-extension-axioms.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          src=Path('Erdos1103/Research/CoarseExtension.lean').read_text()
+          out=Path('/tmp/coarse-extension-axioms.log').read_text()
+          names=re.findall(r'(?m)^#print axioms ([A-Za-z0-9_]+)$',src)
+          assert names == ['member_gives_locally_legal_residue','unconditional_coarse_extension'], names
+          assert 'sorryAx' not in out and 'error:' not in out,out
+          for name in names:
+              qual="'Erdos1103.CoarseExtension."+name+"'"
+              m=re.search(re.escape(qual)+r'\s+depends on axioms: \[([^]]*)\]',out,re.S)
+              if m:
+                  used={x.strip() for x in m[1].split(',')}
+                  assert used <= {'propext','Classical.choice','Quot.sound'}, (name,used)
+              else:
+                  assert qual+' does not depend on any axioms' in out,name
+          print('PASS exact-head full unconditional height-dependent extension; standard axioms only')
+          PY
