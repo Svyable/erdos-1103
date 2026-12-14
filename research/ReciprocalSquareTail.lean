@@ -35,7 +35,7 @@ theorem finite_reciprocal_square_tail
       Finset.sum_le_sum_of_subset_of_nonneg hsubset
         (by intro p hp hpout; positivity)
     _ ≤ (2 : ℝ) / (y+1) := by
-      simpa only [Nat.cast_add, Nat.cast_one] using
+      simpa only [Nat.cast_add, Nat.cast_one, add_comm] using
         (sum_Ioo_inv_sq_le (α := ℝ) y (U+1))
 
 /-- The ACTUAL integer floor terms, cast into reals, obey the
