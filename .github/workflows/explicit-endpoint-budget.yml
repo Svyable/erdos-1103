@@ -1,0 +1,48 @@
+name: Erdős 1103 explicit endpoint numeric square-root absorption
+on:
+  pull_request:
+    paths:
+      - 'research/ExplicitEndpointBudget.lean'
+      - 'research/EXPLICIT-ENDPOINT-BUDGET.md'
+      - '.github/workflows/explicit-endpoint-budget.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-head:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Kernel compile and two-theorem standard-axiom audit
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          lake exe cache get Mathlib.Data.Nat.Sqrt Mathlib.Tactic
+          lake env lean -DwarningAsError=true research/ExplicitEndpointBudget.lean | tee /tmp/endpoint-budget.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          s=Path("research/ExplicitEndpointBudget.lean").read_text()
+          out=Path("/tmp/endpoint-budget.log").read_text()
+          names=re.findall(r"(?m)^#print axioms ([A-Za-z0-9_]+)$",s)
+          assert names==["finite_cutoff_card_le_sqrt","explicit_window_numeric_strict"],names
+          assert "sorryAx" not in out and "error:" not in out,out
+          for name in names:
+              q="'Erdos1103.ExplicitEndpointBudget."+name+"'"
+              m=re.search(re.escape(q)+r"\s+depends on axioms: \[([^]]*)\]",out,re.S)
+              if m:
+                  assert {x.strip() for x in m[1].split(',')} <= {"propext","Classical.choice","Quot.sound"},name
+              else:
+                  assert q+" does not depend on any axioms" in out,name
+          print("PASS endpoint numeric and sqrt count: two kernel-checked standard theorems")
+          PY
