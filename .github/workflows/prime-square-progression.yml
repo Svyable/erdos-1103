@@ -1,0 +1,58 @@
+name: Erdős 1103 affine prime-square progression count exact-head
+on:
+  pull_request:
+    paths:
+      - 'research/PrimeSquareProgression.lean'
+      - 'research/PRIME-SQUARE-PROGRESSION.md'
+      - 'research/check_prime_square_progression.py'
+      - '.github/workflows/prime-square-progression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-head:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Exact Lean theorem and axiom audit
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          lake exe cache get Mathlib.Data.Int.CardIntervalMod Mathlib.Data.Nat.ModEq Mathlib.Data.Finset.Card Mathlib.Tactic
+          lake env lean -DwarningAsError=true research/PrimeSquareProgression.lean | tee progression-audit.log
+          python3 research/check_prime_square_progression.py
+          python3 -O research/check_prime_square_progression.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          src=Path("research/PrimeSquareProgression.lean").read_text()
+          out=Path("progression-audit.log").read_text()
+          names=re.findall(r"(?m)^#print axioms ([A-Za-z0-9_]+)$",src)
+          expected={
+              "affine_obstructions_same_residue",
+              "affine_obstruction_count_le",
+              "finite_affine_family_obstruction_count_le",
+              "prime_square_mixed_hits_le",
+          }
+          assert len(names)==4 and set(names)==expected, names
+          assert "sorryAx" not in out and "error:" not in out,out
+          for name in names:
+              q="'Erdos1103.PrimeSquareProgression."+name+"'"
+              m=re.search(re.escape(q)+r"\s+depends on axioms: \[([^]]*)\]",out,re.S)
+              if m:
+                  used={a.strip() for a in m.group(1).split(",")}
+                  assert used <= {"propext","Classical.choice","Quot.sound"}, (name,used)
+              else:
+                  assert q+" does not depend on any axioms" in out,name
+          print("PASS exact-head affine prime-square count:",len(names),"standard-axiom theorems")
+          PY
