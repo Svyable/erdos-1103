@@ -63,3 +63,27 @@ six `#print axioms` reports against the standard whitelist
 **Boundary:** no uniform next-term gap, positive density estimate, or
 infinite growth rate is asserted by this finite lemma. The surviving
 endpoint-dependent short-window research note remains written-only.
+
+## Stacked theorem: quantitative fresh prime-square classes
+
+The second (stacked) branch adds `forbiddenSquareClasses`, whose cardinality
+is bounded by `2 * F.card + 1` **uniformly in the actual residue pattern**.
+Thus for every odd prime p satisfying `2 * F.card + 1 < p ^ 2`, there is
+a genuine class `x : ZMod (p ^ 2)` that avoids 0 and both `a` and
+`-a` for each `a ∈ F`. The source-level theorem additionally proves
+that `x+a ≠ 0` at p² for all old a and that inserting x increments the
+occupied projection's cardinality by exactly one.
+
+This is the **local, finite** half of the simultaneous-saturation rule.
+It does **not** prove the analytic supply of actual integer x satisfying
+the conditions simultaneously at all primes. A class at each prime is
+not interchangeable with one integer in a short interval.
+
+The three additional Lean theorems are:
+
+- `forbiddenSquareClasses_card_le`
+- `fresh_class_of_budget`
+- `fresh_class_increases_projection`
+
+The stacked exact-head CI audits **nine** named theorems including those
+from the parent draft, with the same standard-axiom whitelist.
