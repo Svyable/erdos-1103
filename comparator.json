@@ -1,0 +1,18 @@
+{
+  "challenge_module": "Challenge",
+  "definition_names": [
+    "Erdos1103.SquarefreeSums",
+    "Erdos1103.Admissible",
+    "Erdos1103.LegalExtension"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Erdos1103.finite_extension_gap",
+    "Erdos1103.crt_step"
+  ]
+}
