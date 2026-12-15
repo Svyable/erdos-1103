@@ -35,7 +35,7 @@ jobs:
           src=Path('research/FinitePrimeSquareCRT.lean').read_text()
           log=Path('crt-audit.log').read_text()
           names=re.findall(r'(?m)^#print axioms ([A-Za-z0-9_]+)$',src)
-          assert names == ['finite_prime_square_crt_every_wheel_window','pairwise_prime_square_coprime','finite_prime_square_crt'],names
+          assert names == ['wheel_progression_card','wheel_progression_supply','legal_extension_of_outside_square_budget','finite_prime_square_crt_every_wheel_window','pairwise_prime_square_coprime','finite_prime_square_crt'],names
           assert 'sorryAx' not in log and 'error:' not in log,log
           for name in names:
               qualified="'Erdos1103.FinitePrimeSquareCRT."+name+"'"
@@ -46,5 +46,5 @@ jobs:
               else:
                   used={a.strip() for a in m.group(1).split(',')}
                   assert used <= {'propext','Classical.choice','Quot.sound'},(name,used)
-          print('PASS exact-head finite CRT, three named theorems, standard axioms')
+          print('PASS exact-head finite CRT, six named theorems, standard axioms')
           PY
