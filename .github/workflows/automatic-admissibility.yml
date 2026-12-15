@@ -1,0 +1,51 @@
+name: Erdős 1103 automatic admissibility exact-head audit
+on:
+  pull_request:
+    paths:
+      - 'research/AutomaticAdmissibility.lean'
+      - 'research/AUTOMATIC-ADMISSIBILITY.md'
+      - '.github/workflows/automatic-admissibility.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-head:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Check kernel, complete source statements, and axiom footprint
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          lake exe cache get Mathlib.Data.Nat.Squarefree Mathlib.Data.ZMod.Basic
+          lake env lean -DwarningAsError=true research/AutomaticAdmissibility.lean | tee automatic-admissibility-audit.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          src = Path("research/AutomaticAdmissibility.lean").read_text()
+          log = Path("automatic-admissibility-audit.log").read_text()
+          names = re.findall(r"(?m)^#print axioms ([A-Za-z0-9_]+)$", src)
+          assert len(names) == 6, names
+          assert "sorryAx" not in log and "error:" not in log, log
+          prefix = "Erdos1103.AutomaticAdmissibility."
+          for name in names:
+              qualified = "'" + prefix + name + "'"
+              pattern = re.escape(qualified) + r"\s+depends on axioms: \[([^]]*)\]"
+              match = re.search(pattern, log, re.S)
+              if match is None:
+                  assert qualified + " does not depend on any axioms" in log, (name, log)
+                  continue
+              used = {a.strip() for a in match.group(1).split(",")}
+              assert used <= {"propext", "Classical.choice", "Quot.sound"}, (name, used)
+          print("PASS: exact-head Lean, six audited theorems, standard axioms only")
+          PY
