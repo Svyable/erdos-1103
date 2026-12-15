@@ -27,6 +27,22 @@ def main():
                 union={i for i in range(n) if any((c*i+a)%m==0 for a in shifts)}
                 require(len(union)<=len(shifts)*(n//m+1),("union-budget",m,c,n))
                 total+=1
+    # Full outside-prime check, including every old mixed sum and
+    # the *new diagonal*, on actual CRT progression candidates.
+    for F in ((1,), (1, 5), (1, 5, 21)):
+        P=(2, 3, 5)
+        Q=1
+        for p0 in P:
+            Q *= p0*p0
+        for p in (7, 11, 13, 17, 19):
+            for t0 in (1, 5, 29, 71):
+                for n in (0, 1, 5, 37, 175, 501):
+                    bad=[i for i in range(n)
+                         if (2*(t0+i*Q)) % (p*p) == 0
+                         or any((t0+i*Q+a) % (p*p) == 0 for a in F)]
+                    require(len(bad) <= (len(F)+1)*(n//(p*p)+1),
+                            ("full-outside-prime-budget",F,P,p,t0,n))
+                    total += 1
     # Negative control: non-coprime slopes can have many hits in one
     # short period, so coprimality cannot be dropped from the Lean lemma.
     m,c,a,n=4,4,0,8
