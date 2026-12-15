@@ -35,7 +35,7 @@ jobs:
           src = Path("research/AutomaticAdmissibility.lean").read_text()
           log = Path("automatic-admissibility-audit.log").read_text()
           names = re.findall(r"(?m)^#print axioms ([A-Za-z0-9_]+)$", src)
-          assert len(names) == 9, names
+          assert len(names) == 12, names
           assert "sorryAx" not in log and "error:" not in log, log
           prefix = "Erdos1103.AutomaticAdmissibility."
           for name in names:
@@ -47,5 +47,5 @@ jobs:
                   continue
               used = {a.strip() for a in match.group(1).split(",")}
               assert used <= {"propext", "Classical.choice", "Quot.sound"}, (name, used)
-          print("PASS: exact-head Lean, nine audited theorems, standard axioms only")
+          print("PASS: exact-head Lean, twelve audited theorems, standard axioms only")
           PY
