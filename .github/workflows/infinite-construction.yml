@@ -1,0 +1,61 @@
+name: Erdős 1103 infinite squarefree-sum construction
+on:
+  pull_request:
+    paths:
+      - 'Erdos1103/Research/InfiniteConstruction.lean'
+      - 'research/INFINITE-CONSTRUCTION.md'
+      - '.github/workflows/infinite-construction.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-head:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Compile infinite-sequence closure and audit standard axioms
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          for module in FinitePrimeSquareCRT PrimeSquareProgression ReciprocalSquareTail ExplicitEndpointBudget; do
+            cmp "research/$module.lean" "Erdos1103/Research/$module.lean"
+          done
+          lake exe cache get
+          lake build Erdos1103.Research.InfiniteConstruction
+          lake env lean -DwarningAsError=true Erdos1103/Research/InfiniteConstruction.lean | tee /tmp/infinite-construction.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          src=Path('Erdos1103/Research/InfiniteConstruction.lean').read_text()
+          out=Path('/tmp/infinite-construction.log').read_text()
+          names=re.findall(r'(?m)^#print axioms ([A-Za-z0-9_]+)$',src)
+          expected=[
+            'exists_larger_legal_term','nextTerm_gt','nextTerm_valid',
+            'nextTerm_not_mem','next_ceiling_gt','next_contains','next_card',
+            'stages_carrier_mono','stages_ceiling_strict','stages_card',
+            'sequence_mem','sequence_strict','sequence_above',
+            'sequence_pair_sums_squarefree','seed_mixed_sums_squarefree',
+            'exists_infinite_extension','exists_infinite_squarefree_sum_sequence'
+          ]
+          assert names==expected,(names,expected)
+          assert 'sorryAx' not in out and 'error:' not in out,out
+          for name in names:
+            qual="'Erdos1103.InfiniteConstruction."+name+"'"
+            m=re.search(re.escape(qual)+r'\s+depends on axioms: \[([^]]*)\]',out,re.S)
+            if m:
+              used={a.strip() for a in m.group(1).split(',')}
+              assert used <= {'propext','Classical.choice','Quot.sound'},(name,used)
+            else:
+              assert qual+' does not depend on any axioms' in out,name
+          print('PASS exact-head infinite squarefree-sum construction, 17 standard-axiom audits')
+          PY
