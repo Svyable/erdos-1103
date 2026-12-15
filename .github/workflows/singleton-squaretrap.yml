@@ -5,6 +5,7 @@ on:
       - 'research/SingletonSquareTrap.lean'
       - 'research/SingletonSquareTrap.md'
       - 'research/check_singleton_squaretrap.py'
+      - 'research/check_shape_scaled_trap.py'
       - 'README.md'
       - '.github/workflows/singleton-squaretrap.yml'
   workflow_dispatch:
@@ -33,13 +34,15 @@ jobs:
           lake env lean -DwarningAsError=true research/SingletonSquareTrap.lean | tee squaretrap-audit.log
           python3 research/check_singleton_squaretrap.py
           python3 -O research/check_singleton_squaretrap.py
+          python3 research/check_shape_scaled_trap.py
+          python3 -O research/check_shape_scaled_trap.py
           python3 - <<'PY'
           from pathlib import Path
           import re
           src=Path('research/SingletonSquareTrap.lean').read_text()
           out=Path('squaretrap-audit.log').read_text()
           names=re.findall(r'(?m)^#print axioms ([A-Za-z0-9_]+)$',src)
-          assert len(names) == 24,(len(names),names)
+          assert len(names) == 28,(len(names),names)
           assert 'sorryAx' not in out and 'error:' not in out
           for name in names:
               pat=r"'Erdos1103.SingletonSquareTrap\."+re.escape(name)+r"' depends on axioms: \[([^]]*)\]"

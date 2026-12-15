@@ -6,6 +6,7 @@ import Mathlib.NumberTheory.LSeries.PrimesInAP
 import Mathlib.Data.Nat.ModEq
 
 set_option autoImplicit false
+set_option linter.style.haveILetI false
 namespace Erdos1103.SingletonSquareTrap
 
 /-- Exact source predicate: repeated summands are included. -/
@@ -445,4 +446,248 @@ theorem no_uniform_singleton_gap (H : ℕ) : ¬ UniformSingletonGap H :=
 #print axioms even_candidate_block
 #print axioms odd_candidate_block
 #print axioms trap_forbids_all_next
+
+/-!
+## Shape-preserving CRT gap obstruction (the stronger theorem)
+
+The original all-length singleton trap is extended to *every existing
+positive legal finite shape*. For an arbitrary F with max M, a fresh
+prime scaling q can be forced into a CRT class with
+  p_j² ∣ 2 M q + j
+for EVERY j in a prescribed finite interval. This makes each candidate
+qM+j illegal via its actual mixed sum with qM. The scaling q is prime
+and exceeds all old sums, so the entire scaled seed remains legal.
+
+No analytic sieve, growth assertion or independent local-candidate
+substitution enters this argument.
+-/
+
+/-- A coprime CRT class encoding an interval of mixed-sum square
+obstructions for a fixed positive coefficient c. -/
+def LinearResidueSquareTrap (c r Q K : ℕ) : Prop :=
+  ∀ j : ℕ, 1 ≤ j → j ≤ K →
+    ∃ d : ℕ, 1 < d ∧ d*d ∣ Q ∧ d*d ∣ c*r+j
+
+/-- One weighted CRT step: impose p² | c*r' + (K+1), at a fresh
+prime p greater than c and K+1, while preserving coprimality
+(and all previous traps). -/
+theorem extend_linear_residue_square_trap {c r Q K : ℕ}
+    (hc : 0 < c) (hQ : Q ≠ 0) (hcop : r.Coprime Q)
+    (htrap : LinearResidueSquareTrap c r Q K) :
+    ∃ r' Q' : ℕ, Q' ≠ 0 ∧ r'.Coprime Q' ∧
+      LinearResidueSquareTrap c r' Q' (K+1) := by
+  obtain ⟨p,hpLarge,hp⟩ :=
+    Nat.exists_infinite_primes (max (max Q (K+1)) c+1)
+  have hpQ : Q<p := by omega
+  have hpK : K+1<p := by omega
+  have hpc : c<p := by omega
+  have hpQpos : 0<Q := by omega
+  have hpnotQ : ¬ p ∣ Q := by
+    intro hd
+    have hle := Nat.le_of_dvd hpQpos hd
+    omega
+  have hpnotc : ¬ p ∣ c := by
+    intro hd
+    have hle := Nat.le_of_dvd hc hd
+    omega
+  have hcoQP : Q.Coprime p :=
+    Nat.coprime_comm.mp ((hp.coprime_iff_not_dvd).mpr hpnotQ)
+  have hcoQP2 : Q.Coprime (p*p) := by
+    simpa [pow_two] using hcoQP.pow_right 2
+  have hcoCP : c.Coprime p :=
+    Nat.coprime_comm.mp ((hp.coprime_iff_not_dvd).mpr hpnotc)
+  have hcoCP2 : c.Coprime (p*p) := by
+    simpa [pow_two] using hcoCP.pow_right 2
+  haveI : NeZero (p*p) := ⟨Nat.mul_ne_zero hp.ne_zero hp.ne_zero⟩
+  let z : ZMod (p*p) :=
+    -((c : ZMod (p*p))⁻¹ * ((K+1 : ℕ) : ZMod (p*p)))
+  let u : ℕ := z.val
+  have huCast : (u : ZMod (p*p)) = z :=
+    ZMod.natCast_zmod_val z
+  have hcz : ((c : ZMod (p*p))*z +
+        ((K+1 : ℕ) : ZMod (p*p))) = 0 := by
+    dsimp [z]
+    calc
+      (c : ZMod (p*p)) *
+          (-((c : ZMod (p*p))⁻¹ *
+             ((K+1 : ℕ) : ZMod (p*p)))) +
+             ((K+1 : ℕ) : ZMod (p*p))
+          = -((c : ZMod (p*p)) * (c : ZMod (p*p))⁻¹ *
+                ((K+1 : ℕ) : ZMod (p*p))) +
+              ((K+1 : ℕ) : ZMod (p*p)) := by ring
+      _ = 0 := by rw [ZMod.coe_mul_inv_eq_one c hcoCP2]; ring
+  have hcu : p*p ∣ c*u + (K+1) := by
+    apply (ZMod.natCast_eq_zero_iff (c*u+(K+1)) (p*p)).mp
+    calc
+      ((c*u+(K+1) : ℕ) : ZMod (p*p))
+          = (c : ZMod (p*p))*z +
+              ((K+1 : ℕ) : ZMod (p*p)) := by
+              rw [Nat.cast_add, Nat.cast_mul, huCast]
+      _ = 0 := hcz
+  have hnoPU : ¬p ∣ u := by
+    intro hpu
+    have hpcu : p ∣ c*u := dvd_mul_of_dvd_right hpu c
+    have hp2 : p ∣ p*p := Nat.dvd_mul_right p p
+    have hpSum : p ∣ c*u + (K+1) := dvd_trans hp2 hcu
+    have hpJ : p ∣ K+1 := by
+      have hd : p ∣ (c*u+(K+1))-(c*u) := Nat.dvd_sub hpSum hpcu
+      simpa using hd
+    have hpBound := Nat.le_of_dvd (by omega : 0 < K+1) hpJ
+    omega
+  have hcoUP : u.Coprime p :=
+    Nat.coprime_comm.mp ((hp.coprime_iff_not_dvd).mpr hnoPU)
+  have hcoUP2 : u.Coprime (p*p) := by
+    simpa [pow_two] using hcoUP.pow_right 2
+  let t := Nat.chineseRemainder hcoQP2 r u
+  let r' : ℕ := t.val
+  let Q' : ℕ := Q*(p*p)
+  have hmodQ : r' ≡ r [MOD Q] := t.property.1
+  have hmodP : r' ≡ u [MOD p*p] := t.property.2
+  have hcoR'Q : r'.Coprime Q := coprime_of_modEq hmodQ hcop
+  have hcoR'P : r'.Coprime (p*p) :=
+    coprime_of_modEq hmodP hcoUP2
+  have hcop' : r'.Coprime Q' := hcoR'Q.mul_right hcoR'P
+  have hQ' : Q' ≠ 0 := by
+    dsimp [Q']
+    exact Nat.mul_ne_zero hQ (Nat.mul_ne_zero hp.ne_zero hp.ne_zero)
+  refine ⟨r',Q',hQ',hcop',?_⟩
+  intro j hj hjK
+  by_cases hOld : j ≤ K
+  · obtain ⟨d,hd,hdQ,hdr⟩ := htrap j hj hOld
+    have hdQ' : d*d ∣ Q' := by
+      dsimp [Q']
+      exact dvd_mul_of_dvd_left hdQ _
+    have hres : r' ≡ r [MOD d*d] := hmodQ.of_dvd hdQ
+    have hsum : c*r'+j ≡ c*r+j [MOD d*d] :=
+      (hres.mul_left c).add_right j
+    have hdiv : d*d ∣ c*r'+j := by
+      apply Nat.modEq_zero_iff_dvd.mp
+      exact hsum.trans (Nat.modEq_zero_iff_dvd.mpr hdr)
+    exact ⟨d,hd,hdQ',hdiv⟩
+  · have he : j=K+1 := by omega
+    subst j
+    have hpp : p*p ∣ Q' := by
+      dsimp [Q']
+      exact Nat.dvd_mul_left (p*p) Q
+    have hsum : c*r'+(K+1) ≡ c*u+(K+1) [MOD p*p] :=
+      (hmodP.mul_left c).add_right (K+1)
+    have hdiv : p*p ∣ c*r'+(K+1) :=
+      Nat.modEq_zero_iff_dvd.mp
+        (hsum.trans (Nat.modEq_zero_iff_dvd.mpr hcu))
+    exact ⟨p,hp.one_lt,hpp,hdiv⟩
+
+/-- For EVERY coefficient c>0, every prescribed block length admits
+a coprime residue class trapping all c*r+j. -/
+theorem all_linear_residue_square_traps (c : ℕ) (hc : 0<c) :
+    ∀ K : ℕ, ∃ r Q : ℕ, Q ≠ 0 ∧ r.Coprime Q ∧
+      LinearResidueSquareTrap c r Q K := by
+  intro K
+  induction K with
+  | zero =>
+      refine ⟨0,1,by decide,by decide,?_⟩
+      intro j hj hj0
+      omega
+  | succ K ih =>
+      obtain ⟨r,Q,hQ,hco,hT⟩ := ih
+      simpa only [Nat.succ_eq_add_one] using
+        (extend_linear_residue_square_trap hc hQ hco hT)
+
+/-- A prime-scaled positive legal configuration stays legal provided
+the prime exceeds all old pair sums. -/
+theorem prime_scale_legal_shape (F : Finset ℕ)
+    (hF : SquarefreeSums F)
+    (hpos : ∀ a ∈ F, 0<a)
+    {q : ℕ} (hq : q.Prime)
+    (hbig : ∀ a ∈ F, ∀ b ∈ F, a+b<q) :
+    SquarefreeSums (F.image (fun a => q*a)) := by
+  intro a ha b hb
+  obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp ha
+  obtain ⟨y,hy,rfl⟩ := Finset.mem_image.mp hb
+  have hs := hF x hx y hy
+  have hposxy : 0<x+y := by
+    have hpx := hpos x hx
+    omega
+  have hnot : ¬ q ∣ x+y := by
+    intro hdiv
+    have hle := Nat.le_of_dvd hposxy hdiv
+    exact (Nat.not_lt.mpr hle) (hbig x hx y hy)
+  have hco : q.Coprime (x+y) :=
+    (hq.coprime_iff_not_dvd).mpr hnot
+  have hsq : Squarefree (q*(x+y)) :=
+    (Nat.squarefree_mul hco).mpr ⟨hq.squarefree,hs⟩
+  simpa only [Nat.mul_add] using hsq
+
+/-- An arbitrarily high prime rescaling of EVERY finite positive legal
+shape can be forced to have NO legal extension for ANY prescribed
+consecutive H candidates. Its cardinality is exactly preserved.
+This strengthens the singleton obstruction, without falsifying
+endpoint-dependent short-window bounds. -/
+theorem cofinally_long_gaps_for_every_legal_shape
+    (F : Finset ℕ) (hF : SquarefreeSums F)
+    (hpos : ∀ a ∈ F, 0<a) (hne : F.Nonempty)
+    (H B : ℕ) :
+    ∃ q : ℕ, B<q ∧ q.Prime ∧
+      SquarefreeSums (F.image (fun a => q*a)) ∧
+      (F.image (fun a => q*a)).card = F.card ∧
+      ∀ t : ℕ,
+        q * (F.max' hne) < t →
+        t ≤ q * (F.max' hne) + H →
+        ¬ LegalExtension (F.image (fun a => q*a)) t := by
+  let M : ℕ := F.max' hne
+  have hMem : M ∈ F := Finset.max'_mem F hne
+  have hMp : 0<M := hpos M hMem
+  let c : ℕ := 2*M
+  have hc : 0<c := by dsimp [c]; omega
+  obtain ⟨r,Q,hQ,hcop,htrap⟩ :=
+    all_linear_residue_square_traps c hc H
+  obtain ⟨q,hqB,hqp,hqmod⟩ :=
+    Nat.forall_exists_prime_gt_and_modEq (max B (2*M)) hQ hcop
+  have hqpos : 0<q := hqp.pos
+  have hqM : 2*M<q := by omega
+  have hscaled : SquarefreeSums (F.image (fun a => q*a)) := by
+    apply prime_scale_legal_shape F hF hpos hqp
+    intro a ha b hb
+    have hma : a≤M := Finset.le_max' F a ha
+    have hmb : b≤M := Finset.le_max' F b hb
+    omega
+  have hinj : Function.Injective (fun a : ℕ => q*a) := by
+    intro a b he
+    exact Nat.eq_of_mul_eq_mul_left hqpos he
+  have hcard :
+      (F.image (fun a => q*a)).card = F.card :=
+    Finset.card_image_of_injective F hinj
+  have hMq : q*M ∈ F.image (fun a => q*a) :=
+    Finset.mem_image.mpr ⟨M,hMem,rfl⟩
+  refine ⟨q,by omega,hqp,hscaled,hcard,?_⟩
+  intro t htlow hthigh hext
+  have htl : q*M<t := by simpa only [M] using htlow
+  have hth : t≤q*M+H := by simpa only [M] using hthigh
+  let j : ℕ := t-q*M
+  have hj1 : 1≤j := by dsimp [j]; omega
+  have hjH : j≤H := by dsimp [j]; omega
+  obtain ⟨d,hd,hdQ,hdr⟩ := htrap j hj1 hjH
+  have hmod : q ≡ r [MOD d*d] := hqmod.of_dvd hdQ
+  have hsum : c*q+j ≡ c*r+j [MOD d*d] :=
+    (hmod.mul_left c).add_right j
+  have hdiv : d*d ∣ c*q+j :=
+    Nat.modEq_zero_iff_dvd.mp
+      (hsum.trans (Nat.modEq_zero_iff_dvd.mpr hdr))
+  have hjid : t = q*M+j := by dsimp [j]; omega
+  have hsumEq : q*M+t = c*q+j := by
+    rw [hjid]
+    dsimp [c]
+    ring
+  have hdivReal : d*d ∣ q*M+t := by
+    rw [hsumEq]
+    exact hdiv
+  have hsq : Squarefree (q*M+t) :=
+    hext.2 (q*M) (Finset.mem_insert_of_mem hMq)
+      t (Finset.mem_insert_self _ _)
+  exact not_squarefree_of_square_dvd hd hdivReal hsq
+
+#print axioms extend_linear_residue_square_trap
+#print axioms all_linear_residue_square_traps
+#print axioms prime_scale_legal_shape
+#print axioms cofinally_long_gaps_for_every_legal_shape
+
 end Erdos1103.SingletonSquareTrap
