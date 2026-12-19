@@ -128,7 +128,7 @@ def windowHits (keep : Nat → Bool) (B : Nat) : Nat → Nat
 private theorem windowHits_le (keep : Nat → Bool) (B H : Nat) :
     windowHits keep B H ≤ H := by
   induction H with
-  | zero => rfl
+  | zero => exact Nat.le_refl _
   | succ H ih =>
     change windowHits keep B H + (if keep (B+H) then 1 else 0) ≤ H+1
     split <;> omega
@@ -165,7 +165,7 @@ private theorem full_wheel_blocks (keep : Nat → Bool) (Q : Nat)
   induction k with
   | zero => simp [windowHits]
   | succ k ih =>
-    rw [Nat.succ_mul, windowHits_append, ih, period_window_count keep Q hper]
+    rw [Nat.succ_mul, windowHits_append, ih, period_window_count keep Q hper (B+k*Q)]
     exact (Nat.succ_mul k (windowHits keep 0 Q)).symm
 
 /-- A residual window can contain at most its length or the wheel's total
