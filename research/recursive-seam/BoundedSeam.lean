@@ -94,10 +94,10 @@ theorem fresh_singleton_iff_empty_pair {m r : Nat} {A : Nat → Prop}
     · rintro _ _ rfl rfl hd
       have hs := sum_eq_modulus hlt hlt (by omega) hd
       exact hself (by omega)
-    · rintro u v ⟨a, ha', hmod⟩ ⟨b, rfl, hmod'⟩ hd
+    · rintro u v ⟨a, ha', hmod⟩ ⟨b, hb, hmod'⟩ hd
       have hu : u < m := hmod ▸ Nat.mod_lt a hm
-      have hv : v = r := hmod'.symm.trans (Nat.mod_eq_of_lt hlt)
-      subst v
+      have hv : v = r := by rw [← hmod', hb, Nat.mod_eq_of_lt hlt]
+      rw [hv] at hd
       have hs := sum_eq_modulus hu hlt (by omega) hd
       exact hopp ⟨a, ha', hmod.trans (by omega)⟩
 
