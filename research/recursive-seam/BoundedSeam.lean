@@ -59,8 +59,72 @@ theorem equality_cutoff_control :
   · intro h
     exact h 2 (by decide) 1 3 (.inl rfl) (.inr rfl) (by decide)
 
+private theorem sum_eq_modulus {m u v : Nat} (hu : u < m) (hv : v < m)
+    (hpos : 0 < u + v) (hd : m ∣ u + v) : u + v = m := by
+  obtain ⟨k, hk⟩ := hd
+  have h0 : k ≠ 0 := by
+    intro h
+    rw [h, Nat.mul_zero] at hk
+    omega
+  have h1 : k ≤ 1 := by
+    by_cases h : k ≤ 1
+    · exact h
+    · have ht := Nat.mul_le_mul_left m (show 2 ≤ k by omega)
+      omega
+  have he : k = 1 := by omega
+  simpa [he] using hk
+
+/-- A new legal residue is exactly a choice of side in an unoccupied opposite
+pair. This is local at one modulus and does not assert simultaneous lifts. -/
+theorem fresh_singleton_iff_empty_pair {m r : Nat} {A : Nat → Prop}
+    (ha : Clean m A) (hr : 0 < r) (hlt : r < m) (hself : r ≠ m-r) :
+    (Clean m (fun a => A a ∨ a = r) ∧ ¬ Shadow m A r) ↔
+      (¬ Shadow m A r ∧ ¬ Shadow m A (m-r)) := by
+  have hm : 0 < m := by omega
+  constructor
+  · rintro ⟨hclean, hfresh⟩
+    refine ⟨hfresh, ?_⟩
+    rintro ⟨a, ha', hmod⟩
+    have hc := (cross_iff_shadow m _ _).mp hclean
+    apply hc (m-r) r ⟨a, .inl ha', hmod⟩ ⟨r, .inr rfl, Nat.mod_eq_of_lt hlt⟩
+    rw [show m-r+r = m by omega]
+    exact Nat.dvd_refl m
+  · rintro ⟨hfresh, hopp⟩
+    refine ⟨(clean_split m A (fun a => a = r)).mpr ⟨ha, ?_, ?_⟩, hfresh⟩
+    · rintro _ _ rfl rfl hd
+      have hs := sum_eq_modulus hlt hlt (by omega) hd
+      exact hself (by omega)
+    · rintro u v ⟨a, ha', hmod⟩ ⟨b, rfl, hmod'⟩ hd
+      have hu : u < m := hmod ▸ Nat.mod_lt a hm
+      have hv : v = r := hmod'.symm.trans (Nat.mod_eq_of_lt hlt)
+      subst v
+      have hs := sum_eq_modulus hu hlt (by omega) hd
+      exact hopp ⟨a, ha', hmod.trans (by omega)⟩
+
+/-- Saturation is not just sufficient: it is the exact local obstruction to
+adding a fresh residue, once self-opposite classes are discarded. -/
+theorem admissiblySaturated_iff_no_fresh_singleton {m : Nat} {A : Nat → Prop}
+    (ha : Clean m A) :
+    AdmissiblySaturated m A ↔ ∀ r, 0 < r → r < m → r ≠ m-r →
+      ¬ (Clean m (fun a => A a ∨ a = r) ∧ ¬ Shadow m A r) := by
+  constructor
+  · intro hs r hr hlt hself h
+    obtain ⟨h₁, h₂⟩ := (fresh_singleton_iff_empty_pair ha hr hlt hself).mp h
+    exact (hs r hr hlt hself).elim h₁ h₂
+  · classical
+    intro h r hr hlt hself
+    by_cases h₁ : Shadow m A r
+    · exact .inl h₁
+    · by_cases h₂ : Shadow m A (m-r)
+      · exact .inr h₂
+      · exact (h r hr hlt hself ((fresh_singleton_iff_empty_pair ha hr hlt hself).mpr
+          ⟨h₁, h₂⟩)).elim
+
 end Erdos1103.ResidueSeam
 
 #print axioms Erdos1103.ResidueSeam.bounded_cross_iff
 #print axioms Erdos1103.ResidueSeam.squareClean_union_iff_bounded_seam
 #print axioms Erdos1103.ResidueSeam.equality_cutoff_control
+
+#print axioms Erdos1103.ResidueSeam.fresh_singleton_iff_empty_pair
+#print axioms Erdos1103.ResidueSeam.admissiblySaturated_iff_no_fresh_singleton
