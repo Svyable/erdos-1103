@@ -120,6 +120,82 @@ theorem admissiblySaturated_iff_no_fresh_singleton {m : Nat} {A : Nat → Prop}
       · exact (h r hr hlt hself ((fresh_singleton_iff_empty_pair ha hr hlt hself).mpr
           ⟨h₁, h₂⟩)).elim
 
+/-- Count accepted integers in the half-open interval [B, B+H). -/
+def windowHits (keep : Nat → Bool) (B : Nat) : Nat → Nat
+  | 0 => 0
+  | H+1 => windowHits keep B H + (if keep (B+H) then 1 else 0)
+
+private theorem windowHits_le (keep : Nat → Bool) (B H : Nat) :
+    windowHits keep B H ≤ H := by
+  induction H with
+  | zero => rfl
+  | succ H ih =>
+    change windowHits keep B H + (if keep (B+H) then 1 else 0) ≤ H+1
+    split <;> omega
+
+theorem windowHits_append (keep : Nat → Bool) (B H K : Nat) :
+    windowHits keep B (H+K) = windowHits keep B H + windowHits keep (B+H) K := by
+  induction K with
+  | zero => rfl
+  | succ K ih =>
+    change windowHits keep B (H+K) + (if keep (B+(H+K)) then 1 else 0) =
+      windowHits keep B H + (windowHits keep (B+H) K +
+        (if keep ((B+H)+K) then 1 else 0))
+    simp only [ih, Nat.add_assoc]
+
+/-- Every full window contains the same number of survivors, regardless of phase. -/
+theorem period_window_count (keep : Nat → Bool) (Q : Nat)
+    (hper : ∀ x, keep (x+Q) = keep x) (B : Nat) :
+    windowHits keep B Q = windowHits keep 0 Q := by
+  induction B with
+  | zero => rfl
+  | succ B ih =>
+    have hs := windowHits_append keep B 1 Q
+    have he : windowHits keep B (1+Q) =
+        windowHits keep B Q + (if keep (B+Q) then 1 else 0) := by
+      rw [Nat.add_comm 1 Q]
+      rfl
+    have hz : windowHits keep B 1 = (if keep B then 1 else 0) := by simp [windowHits]
+    rw [he, hper B, hz] at hs
+    omega
+
+private theorem full_wheel_blocks (keep : Nat → Bool) (Q : Nat)
+    (hper : ∀ x, keep (x+Q) = keep x) (B k : Nat) :
+    windowHits keep B (k*Q) = k * windowHits keep 0 Q := by
+  induction k with
+  | zero => simp [windowHits]
+  | succ k ih =>
+    rw [Nat.succ_mul, windowHits_append, ih, period_window_count keep Q hper]
+    exact (Nat.succ_mul k (windowHits keep 0 Q)).symm
+
+/-- A residual window can contain at most its length or the wheel's total
+number of survivors. Its missing complement can hide at most Q-r survivors.
+Both bounds retain the exact local-wheel cardinality. -/
+theorem wheel_window_bounds (keep : Nat → Bool) (Q B k r : Nat)
+    (hper : ∀ x, keep (x+Q) = keep x) (hr : r ≤ Q) :
+    k * windowHits keep 0 Q + (r + windowHits keep 0 Q - Q) ≤
+      windowHits keep B (k*Q+r) ∧
+    windowHits keep B (k*Q+r) ≤
+      k * windowHits keep 0 Q + min r (windowHits keep 0 Q) := by
+  let C := B+k*Q
+  have hsplit := windowHits_append keep B (k*Q) r
+  rw [full_wheel_blocks keep Q hper B k] at hsplit
+  change windowHits keep B (k*Q+r) =
+    k * windowHits keep 0 Q + windowHits keep C r at hsplit
+  have hcompl := windowHits_append keep C r (Q-r)
+  rw [show r+(Q-r) = Q by omega, period_window_count keep Q hper C] at hcompl
+  have hlen := windowHits_le keep C r
+  have hout := windowHits_le keep (C+r) (Q-r)
+  have hmin : windowHits keep C r ≤ min r (windowHits keep 0 Q) :=
+    Nat.le_min.mpr ⟨hlen, by omega⟩
+  omega
+
+/-- The short-window count retains phase: one sample can hit or miss
+the same period-five wheel. -/
+theorem short_window_phase_control :
+    windowHits (fun n => decide (n % 5 = 0)) 0 1 = 1 ∧
+      windowHits (fun n => decide (n % 5 = 0)) 1 1 = 0 := by decide
+
 end Erdos1103.ResidueSeam
 
 #print axioms Erdos1103.ResidueSeam.bounded_cross_iff
@@ -128,3 +204,8 @@ end Erdos1103.ResidueSeam
 
 #print axioms Erdos1103.ResidueSeam.fresh_singleton_iff_empty_pair
 #print axioms Erdos1103.ResidueSeam.admissiblySaturated_iff_no_fresh_singleton
+
+#print axioms Erdos1103.ResidueSeam.windowHits_append
+#print axioms Erdos1103.ResidueSeam.period_window_count
+#print axioms Erdos1103.ResidueSeam.wheel_window_bounds
+#print axioms Erdos1103.ResidueSeam.short_window_phase_control
