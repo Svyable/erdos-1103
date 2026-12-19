@@ -65,6 +65,56 @@ theorem saturated_no_new_classes {m : Nat} (hm : 0 < m)
   · intro h r s hr hs'
     exact (cross_iff_shadow m A A).mp ha r s hr (h s hs')
 
+/-- Occupy one side of every nonzero, non-self-opposite residue pair.
+Unlike `Saturated`, this is compatible with cleanliness for even moduli. -/
+def AdmissiblySaturated (m : Nat) (A : Nat → Prop) : Prop :=
+  ∀ r, 0 < r → r < m → r ≠ m-r → Shadow m A r ∨ Shadow m A (m-r)
+
+/-- A clean class cannot occupy a self-opposite residue. Thus the
+saturation reduction also works for even square moduli. -/
+theorem admissiblySaturated_no_new_classes {m : Nat} (hm : 0 < m)
+    {A B : Nat → Prop} (ha : Clean m A) (hs : AdmissiblySaturated m A) (hb : Clean m B) :
+    Cross m (Shadow m A) (Shadow m B) ↔
+      (∀ r, Shadow m B r → Shadow m A r) := by
+  constructor
+  · intro hx r hBr
+    obtain ⟨b, hB, he⟩ := hBr
+    have hr : r < m := he ▸ Nat.mod_lt b hm
+    have hclean := (cross_iff_shadow m B B).mp hb
+    have hne : r ≠ 0 := by
+      intro h0
+      exact hclean r r ⟨b, hB, he⟩ ⟨b, hB, he⟩ (by simp [h0])
+    have hnotSelf : r ≠ m-r := by
+      intro hself
+      apply hclean r r ⟨b, hB, he⟩ ⟨b, hB, he⟩
+      rw [show r + r = m by omega]
+      exact Nat.dvd_refl m
+    rcases hs r (by omega) hr hnotSelf with hA | hOpp
+    · exact hA
+    · exfalso
+      apply hx (m-r) r hOpp ⟨b, hB, he⟩
+      rw [show m-r+r = m by omega]
+      exact Nat.dvd_refl m
+  · intro h r s hr hs'
+    exact (cross_iff_shadow m A A).mp ha r s hr (h s hs')
+
+/-- At modulus four, the old saturation test is vacuous in the clean case,
+whereas the admissible test recognizes the occupied class of 1. -/
+theorem even_saturation_control :
+    Clean 4 (fun a => a = 1) ∧ AdmissiblySaturated 4 (fun a => a = 1) ∧
+    (∀ A, Clean 4 A → ¬ Saturated 4 A) := by
+  refine ⟨?_, ?_, ?_⟩
+  · rintro a b rfl rfl
+    decide
+  · intro r hp hr hn
+    have h : r = 1 ∨ r = 3 := by omega
+    rcases h with rfl | rfl
+    · exact .inl ⟨1, rfl, rfl⟩
+    · exact .inr ⟨1, rfl, rfl⟩
+  · intro A ha h
+    have h2 : Shadow 4 A 2 := (h 2 (by decide) (by decide)).elim id id
+    exact (cross_iff_shadow 4 A A).mp ha 2 2 h2 h2 (by decide)
+
 def SquareClean (A : Nat → Prop) : Prop :=
   ∀ d ≥ 2, Clean (d*d) A
 
@@ -109,3 +159,6 @@ end Erdos1103.ResidueSeam
 #print axioms Erdos1103.ResidueSeam.saturated_no_new_classes
 #print axioms Erdos1103.ResidueSeam.square_clean_split
 #print axioms Erdos1103.ResidueSeam.square_seam_is_necessary
+
+#print axioms Erdos1103.ResidueSeam.admissiblySaturated_no_new_classes
+#print axioms Erdos1103.ResidueSeam.even_saturation_control
