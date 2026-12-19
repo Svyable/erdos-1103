@@ -27,7 +27,7 @@ jobs:
             "https://github.com/leanprover/lean4/releases/download/$version/lean-${version#v}-linux.tar.zst"
           tar --zstd -xf lean.tar.zst
           printf '%s\n' "$RUNNER_TEMP/lean-${version#v}-linux/bin" >> "$GITHUB_PATH"
-      - name: Compile both seam modules and audit twelve named declarations
+      - name: Compile both seam modules and audit sixteen named declarations
         shell: bash
         run: |
           set -euo pipefail
@@ -48,6 +48,8 @@ jobs:
               "equality_cutoff_control", "admissiblySaturated_no_new_classes",
               "even_saturation_control", "fresh_singleton_iff_empty_pair",
               "admissiblySaturated_iff_no_fresh_singleton",
+              "windowHits_append", "period_window_count", "wheel_window_bounds",
+              "short_window_phase_control",
           }
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           observed = {}
