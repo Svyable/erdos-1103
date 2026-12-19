@@ -12,3 +12,9 @@ LEAN_PATH=. leanchecker ResidueSeam
 ```
 
 Both commands exited zero. The five exported theorems use only propext and/or Quot.sound. The full repository and CI were not used for this replay.
+
+## Finite cross-check
+
+`BoundedSeam.lean` proves that when cross-block sums are positive and bounded above by `U + V`, squares above `U + V` cannot obstruct gluing. It keeps the tighter sum of the two endpoint bounds instead of twice their maximum. Equality matters: the singletons `{1}` and `{3}` look compatible with a strict cutoff, but the cross-sum is `4` and fails at `2² = U + V`. Neither this cutoff nor the residue seam supplies the infinite growth bound.
+
+After building `ResidueSeam.olean`, replay both new theorems and the negative control with `LEAN_PATH=. lean -DwarningAsError=true -o BoundedSeam.olean BoundedSeam.lean && LEAN_PATH=. leanchecker BoundedSeam`.
