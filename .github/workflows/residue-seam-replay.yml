@@ -1,0 +1,66 @@
+name: Replay recursive residue seam
+on:
+  pull_request:
+    paths:
+      - 'research/recursive-seam/**'
+      - 'lean-toolchain'
+      - '.github/workflows/residue-seam-replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install the pinned Lean toolchain
+        shell: bash
+        run: |
+          version=v4.35.0-rc2
+          test "$(cat lean-toolchain)" = "leanprover/lean4:$version"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o lean.tar.zst \
+            "https://github.com/leanprover/lean4/releases/download/$version/lean-${version#v}-linux.tar.zst"
+          tar --zstd -xf lean.tar.zst
+          printf '%s\n' "$RUNNER_TEMP/lean-${version#v}-linux/bin" >> "$GITHUB_PATH"
+      - name: Compile both seam modules and audit sixteen named declarations
+        shell: bash
+        run: |
+          set -euo pipefail
+          lean --version
+          git rev-parse HEAD
+          cd research/recursive-seam
+          lean -DwarningAsError=true -o ResidueSeam.olean ResidueSeam.lean | tee "$RUNNER_TEMP/seam.log"
+          LEAN_PATH="$PWD" lean -DwarningAsError=true BoundedSeam.lean | tee -a "$RUNNER_TEMP/seam.log"
+          python3 - "$RUNNER_TEMP/seam.log" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          names = {
+              "cross_iff_shadow", "clean_split", "saturated_no_new_classes",
+              "square_clean_split", "square_seam_is_necessary",
+              "bounded_cross_iff", "squareClean_union_iff_bounded_seam",
+              "equality_cutoff_control", "admissiblySaturated_no_new_classes",
+              "even_saturation_control", "fresh_singleton_iff_empty_pair",
+              "admissiblySaturated_iff_no_fresh_singleton",
+              "windowHits_append", "period_window_count", "wheel_window_bounds",
+              "short_window_phase_control",
+          }
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          observed = {}
+          for name, axioms in re.findall(
+              r"'Erdos1103\.ResidueSeam\.([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",
+              Path(sys.argv[1]).read_text(),
+          ):
+              if name in observed:
+                  sys.exit(f"duplicate axiom report: {name}")
+              observed[name] = {x.strip() for x in axioms.split(",") if x.strip()}
+          if observed.keys() != names or any(x - allowed for x in observed.values()):
+              sys.exit(f"missing declaration or unexpected axiom: {observed}")
+          print("RESIDUE_SEAM_REPLAY_PASS")
+          PY
